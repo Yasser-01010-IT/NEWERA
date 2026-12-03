@@ -44,9 +44,54 @@
           <span class="speech-indicator" aria-hidden="true"></span>
           <p id="exhibit-status" role="status">Le guide vous attend derrière la porte.</p>
         </div>
+        <section class="checkout-terminal" aria-label="Billetterie du musée">
+          <div class="ticket-summary">
+            <div><span>PASS VISITEUR · 2046</span><strong>Entrée du musée</strong></div>
+            <strong class="ticket-price">100 €</strong>
+          </div>
+          <p class="checkout-demo">PAIEMENT DE DÉMONSTRATION · AUCUN DÉBIT RÉEL</p>
+          <p class="checkout-dialogue" id="checkout-dialogue" aria-live="polite">Le guide peut vous présenter le billet et répondre à votre voix.</p>
+          <p class="visitor-transcript" id="visitor-transcript" hidden></p>
+          <div class="checkout-actions">
+            <button class="voice-chat" id="voice-chat" type="button"><span aria-hidden="true">◉</span> Parler avec le guide</button>
+            <button class="checkout-pay" id="checkout-pay" type="button">Payer <strong>100 €</strong> <span>SIMULATION</span></button>
+          </div>
+          <p class="payment-status" id="payment-status" role="status">Touchez l’écran de caisse 3D ou le bouton pour simuler le paiement.</p>
+          <div class="ticket-confirmation" id="ticket-confirmation" hidden>
+            <span class="ticket-stamp">✓</span>
+            <div><strong>Billet validé</strong><small>Entrée NEW ERA 2046 · 100 €</small></div>
+          </div>
+        </section>
         <button class="repeat-welcome" id="repeat-welcome">Réécouter l’accueil <span>↻</span></button>
         <button class="gallery-back" id="gallery-back">Revenir à la galerie <span>↗</span></button>
       </aside>
+
+      <section class="ai-tour-ui" id="ai-tour-ui" aria-label="Visite de la galerie d’intelligence artificielle" aria-hidden="true">
+        <div class="ai-tour-heading">
+          <div>
+            <p class="gallery-kicker"><span></span> BILLET VALIDÉ · SALLE 01</p>
+            <h2>Galerie <em>intelligence artificielle</em></h2>
+          </div>
+          <div class="tour-progress"><strong id="tour-visited-count">0</strong><span>/ 7<br>REPÈRES EXPLORÉS</span></div>
+        </div>
+        <article class="ai-exhibit-card" id="ai-exhibit-card" aria-live="polite" hidden>
+          <button class="ai-card-close" id="ai-card-close" type="button" aria-label="Fermer le repère">×</button>
+          <p class="gallery-kicker" id="ai-card-period"></p>
+          <p class="ai-card-guide" id="ai-card-guide"></p>
+          <h3 id="ai-card-title"></h3>
+          <p id="ai-card-description"></p>
+          <p class="ai-guide-status" id="ai-guide-status" role="status">Votre guide arrive…</p>
+          <button class="ai-card-listen" id="ai-card-listen" type="button">Réécouter l’explication <span>↗</span></button>
+        </article>
+        <div class="ai-tour-footer">
+          <div class="guided-tour-controls" aria-label="Parcours des œuvres">
+            <button type="button" id="ai-tour-previous">← Précédent</button>
+            <span id="ai-tour-position" aria-live="polite">01 / 07</span>
+            <button type="button" id="ai-tour-next">Œuvre suivante →</button>
+          </div>
+          <button class="tour-exit" id="tour-exit" type="button" aria-label="Quitter la visite">Quitter la visite <span>↗</span></button>
+        </div>
+      </section>
 
       <div class="gallery-caption"><span class="caption-dot"></span><span id="gallery-caption">GALERIE CENTRALE · COLLECTIONS 2006—2046</span></div>
       <div class="gallery-controls" id="gallery-controls"><span>DRAG</span> ROTATION <i></i><span>SCROLL</span> APPROCHE</div>
