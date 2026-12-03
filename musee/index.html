@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080f25" />
+    <meta name="description" content="Explorez NEW ERA 2046, un musée immersif en 3D consacré à l'héritage humain." />
+    <title>Le Musée — NEW ERA 2046</title>
+  </head>
+  <body>
+    <canvas class="gallery-canvas" aria-label="Galerie interactive en trois dimensions"></canvas>
+    <div class="gallery-shade" aria-hidden="true"></div>
+    <div class="gallery-loader" id="gallery-loader"><span></span><p>PRÉPARATION DE LA GALERIE</p></div>
+
+    <header class="gallery-header">
+      <a class="gallery-brand" href="../" aria-label="Retour à NEW ERA 2046">
+        <span class="brand-orbit"></span>
+        <span><strong>NEW ERA</strong><small>2046 · THE HUMAN LEGACY</small></span>
+      </a>
+      <nav class="gallery-nav" aria-label="Salles du musée">
+        <button class="room-link" data-room="ai">01 <span>Intelligence artificielle</span></button>
+        <button class="room-link" data-room="health">02 <span>Santé & médecine</span></button>
+        <button class="room-link" data-room="space">03 <span>Exploration spatiale</span></button>
+        <button class="room-link" data-room="earth">04 <span>Environnement & énergie</span></button>
+      </nav>
+      <a class="gallery-exit" href="../">Quitter la visite <span>↗</span></a>
+    </header>
+
+    <main class="gallery-ui">
+      <section class="gallery-welcome" id="gallery-welcome" aria-labelledby="gallery-title">
+        <p class="gallery-kicker"><span></span> VISITE IMMERSIVE · 2046</p>
+        <h1 id="gallery-title">Choisissez<br><em>votre salle.</em></h1>
+        <p>Chaque porte mène à un univers différent. Cliquez sur une porte pour l’ouvrir et rencontrer votre guide.</p>
+        <button class="gallery-start" id="gallery-start">Découvrir les portes <span>→</span></button>
+        <small class="gallery-hint">CLIQUEZ SUR UNE PORTE OU CHOISISSEZ UNE SALLE DANS LE MENU</small>
+      </section>
+
+      <aside class="exhibit-panel" id="exhibit-panel" aria-live="polite" aria-hidden="true">
+        <button class="panel-close" id="panel-close" aria-label="Fermer le panneau">×</button>
+        <p class="gallery-kicker" id="exhibit-period"></p>
+        <h2 id="exhibit-title"></h2>
+        <p id="exhibit-description"></p>
+        <div class="guide-speech">
+          <span class="speech-indicator" aria-hidden="true"></span>
+          <p id="exhibit-status" role="status">Le guide vous attend derrière la porte.</p>
+        </div>
+        <button class="repeat-welcome" id="repeat-welcome">Réécouter l’accueil <span>↻</span></button>
+        <button class="gallery-back" id="gallery-back">Revenir à la galerie <span>↗</span></button>
+      </aside>
+
+      <div class="gallery-caption"><span class="caption-dot"></span><span id="gallery-caption">GALERIE CENTRALE · COLLECTIONS 2006—2046</span></div>
+      <div class="gallery-controls" id="gallery-controls"><span>DRAG</span> ROTATION <i></i><span>SCROLL</span> APPROCHE</div>
+      <a class="gallery-home" href="../">← Accueil</a>
+    </main>
+    <script type="module" src="../musee.js"></script>
+  </body>
+</html>

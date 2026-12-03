@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "predeploy":"npm run build",
-    "deploy":"gh-pages -d build",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d build",
     "host": "vite --host"
   },
   "devDependencies": {
@@ -17,8 +17,14 @@
   },
   "dependencies": {
     "dat.gui": "^0.7.9",
+    "framer-motion": "^14.14.0",
     "gh-pages": "^6.1.1",
     "gsap": "^3.11.4",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
     "three": "^0.149.0"
   }
 }
