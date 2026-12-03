@@ -28,20 +28,24 @@ let clipNames = [
 ];
 let projects = [
   {
-    image: 'textures/project-spaze.webp',
-    url: 'https://www.spaze.social/',
+    image: 'https://i.postimg.cc/tJRV0T5R/Capture-d-cran-2024-02-28-132454.png',
+
   },
   {
-    image: 'textures/project-myteachers.jpg',
-    url: 'https://myteachers.com.au/',
+    image: 'https://i.postimg.cc/zDpgCCzy/Capture-d-cran-2024-02-28-131124.png',
+
   },
   {
-    image: 'textures/project-wholesale.jpg',
-    url: 'https://wholesale.com.np/',
+    image: 'https://i.postimg.cc/sgGGCbpW/Capture-d-cran-2024-05-19-172144.png',
+
   },
   {
-    image: 'textures/project-pelotero.jpg',
-    url: 'https://www.peloterosenlaweb.com/',
+    image: 'https://i.postimg.cc/4df3y0hB/Capture-d-cran-2024-05-19-172820.png',
+
+  },
+  {
+    image: 'https://i.postimg.cc/4df3y0hB/Capture-d-cran-2024-05-19-172820.png',
+
   },
 ];
 let aboutCameraPos = {
@@ -125,7 +129,7 @@ gltfLoader.load(
 
     // load video
     const video = document.createElement('video');
-    video.src = 'textures/arcane.mp4';
+    video.src = 'textures/chitan.mp4';
     video.muted = true;
     video.playsInline = true;
     video.autoplay = true;
@@ -187,7 +191,7 @@ gltfLoader.load(
 
         // adding texture to book
         const bookTexture = new THREE.TextureLoader().load(
-          'textures/book-inner.jpg'
+          'textures/CV.png'
         );
         bookTexture.flipY = false;
         child.material = new THREE.MeshStandardMaterial({
@@ -317,7 +321,7 @@ function loadIntroText() {
       new THREE.MeshPhongMaterial({ color: 0x171f27, flatShading: true }),
       new THREE.MeshPhongMaterial({ color: 0xffffff }),
     ];
-    const titleGeo = new TextGeometry('SUSHIL THAPA', {
+    const titleGeo = new TextGeometry('Yassir Msaad', {
       font: font,
       size: 0.08,
       height: 0.01,
@@ -334,7 +338,7 @@ function loadIntroText() {
       new THREE.MeshPhongMaterial({ color: 0xffffff }),
     ];
     const subTitleGeo = new TextGeometry(
-      'Web Designer / Developer / Content Creator',
+      'Web Designer / Developer-Frontend / Developer-Backend',
       {
         font: font,
         size: 0.018,
