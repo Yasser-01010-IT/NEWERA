@@ -1,0 +1,183 @@
+/* GAÏA 2046 — interface quasi invisible : la 3D occupe tout l'écran. */
+
+:root {
+  --g-deep: #061A14;
+  --g-forest: #0B3D2E;
+  --g-emerald: #10B981;
+  --g-lime: #A3E635;
+  --g-teal: #2DD4BF;
+  --g-gold: #F5C96B;
+  --g-white: #F2F7F1;
+  --g-glass: rgba(6, 26, 20, 0.42);
+  --g-line: rgba(242, 247, 241, 0.14);
+  --g-font: 'DM Sans', system-ui, sans-serif;
+  --g-display: 'Syne', 'DM Sans', sans-serif;
+  --g-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(--g-deep); }
+.gaia-body { color: var(--g-white); font-family: var(--g-font); -webkit-font-smoothing: antialiased; touch-action: none; }
+.gaia-canvas { position: fixed !important; inset: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Flash de traversée ──────────────────────────────────────────────── */
+.gaia-flash {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 50;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #eaffd0 22%, #A3E635 55%, #0B3D2E 100%);
+}
+.gaia-flash[data-tone='energy'] { background: radial-gradient(circle at 50% 50%, #ffffff 0%, #fff3cf 24%, #F5C96B 58%, #3a2606 100%); }
+.gaia-flash[data-tone='hall'] { background: radial-gradient(circle at 50% 50%, #ffffff 0%, #d8fff6 24%, #2DD4BF 58%, #061A14 100%); }
+
+/* ── HUD ─────────────────────────────────────────────────────────────── */
+.gaia-hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+.gaia-hud > * { pointer-events: auto; }
+.gaia-hud .gaia-tags { pointer-events: none; }
+.gaia-hud.busy .gaia-top .gaia-tools, .gaia-hud.busy .gaia-zones { opacity: 0.25; pointer-events: none; }
+
+.gaia-top {
+  position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px;
+  padding: max(14px, env(safe-area-inset-top)) clamp(14px, 3vw, 30px) 14px;
+  background: linear-gradient(to bottom, rgba(4, 17, 13, 0.55), transparent);
+  pointer-events: none;
+}
+.gaia-top > * { pointer-events: auto; }
+.gaia-logo {
+  display: flex; align-items: center; gap: 9px; color: var(--g-white); text-decoration: none;
+  font-family: var(--g-display); font-weight: 700; letter-spacing: 0.16em; font-size: 14px;
+}
+.gaia-logo b { color: var(--g-lime); font-weight: 700; }
+.gaia-mark {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: conic-gradient(from 200deg, var(--g-emerald), var(--g-lime), var(--g-gold), var(--g-teal), var(--g-emerald));
+  box-shadow: 0 0 14px rgba(163, 230, 53, 0.45);
+  -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px);
+          mask: radial-gradient(circle, transparent 4px, #000 4.5px);
+}
+.gaia-where {
+  margin: 0; font-family: var(--g-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(242, 247, 241, 0.62);
+}
+.gaia-where span { color: var(--g-white); }
+.gaia-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.gaia-icon, .gaia-back, .gaia-unfocus, .gaia-zones button {
+  font: inherit; color: var(--g-white); cursor: pointer; text-decoration: none;
+  background: var(--g-glass); border: 1px solid var(--g-line); border-radius: 999px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: background 0.25s, border-color 0.25s, color 0.25s, opacity 0.25s;
+}
+.gaia-icon { width: 34px; height: 34px; display: grid; place-items: center; font-size: 14px; color: rgba(242, 247, 241, 0.7); }
+.gaia-icon.on { color: var(--g-lime); border-color: rgba(163, 230, 53, 0.45); }
+.gaia-back { padding: 8px 14px; font-size: 12px; letter-spacing: 0.04em; }
+.gaia-icon:hover, .gaia-back:hover, .gaia-unfocus:hover, .gaia-zones button:hover { border-color: rgba(163, 230, 53, 0.6); background: rgba(11, 61, 46, 0.6); }
+.gaia-back:disabled { opacity: 0.4; cursor: default; }
+:focus-visible { outline: 2px solid var(--g-lime); outline-offset: 2px; }
+
+/* Zones du monde */
+.gaia-zones {
+  position: absolute; top: max(62px, calc(env(safe-area-inset-top) + 52px)); left: clamp(14px, 3vw, 30px);
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+}
+.gaia-zones button { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 9px; font-size: 11.5px; color: rgba(242, 247, 241, 0.66); }
+.gaia-zones button i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; }
+.gaia-zones button.on { color: var(--g-white); border-color: rgba(163, 230, 53, 0.5); }
+.gaia-zones button.on i { background: var(--g-lime); border-color: var(--g-lime); box-shadow: 0 0 10px var(--g-lime); }
+.w-energy .gaia-zones button.on { border-color: rgba(245, 201, 107, 0.55); }
+.w-energy .gaia-zones button.on i { background: var(--g-gold); border-color: var(--g-gold); box-shadow: 0 0 10px var(--g-gold); }
+
+.gaia-unfocus {
+  position: absolute; left: 50%; top: max(66px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%);
+  padding: 8px 16px; font-size: 12px;
+}
+
+/* Fonte du glacier */
+.gaia-melt {
+  position: absolute; right: clamp(14px, 3vw, 30px); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+  padding: 12px 10px; border-radius: 16px; background: var(--g-glass); border: 1px solid var(--g-line); backdrop-filter: blur(10px);
+  font-size: 11px; text-align: center; width: 92px;
+}
+.gaia-melt em { display: block; font-style: normal; font-size: 9px; color: rgba(242, 247, 241, 0.5); margin-top: 2px; }
+.gaia-melt input { writing-mode: vertical-lr; direction: rtl; height: 150px; accent-color: var(--g-teal); }
+
+/* ── Frise ───────────────────────────────────────────────────────────── */
+.gaia-timeline {
+  position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(560px, calc(100vw - 28px)); padding: 10px 16px 8px; border-radius: 16px;
+  background: var(--g-glass); border: 1px solid var(--g-line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  --pc: var(--g-emerald);
+}
+.gaia-timeline.p-projection { --pc: var(--g-teal); }
+.gaia-timeline.p-fiction { --pc: var(--g-gold); }
+.gaia-tl-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.gaia-tl-year { font-family: var(--g-display); font-weight: 700; font-size: 20px; letter-spacing: 0.04em; }
+.gaia-tl-period { font-family: var(--g-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pc); }
+.gaia-tl-data { margin-left: auto; font-family: var(--g-mono); font-size: 11px; color: rgba(242, 247, 241, 0.8); }
+.gaia-tl-data b { color: var(--g-white); font-weight: 600; }
+.gaia-tl-data em { font-style: normal; color: rgba(242, 247, 241, 0.45); margin-left: 6px; font-size: 9.5px; }
+.gaia-tl-track { position: relative; display: flex; height: 22px; align-items: center; margin-top: 4px; }
+.gaia-tl-track .seg { height: 3px; display: block; }
+.gaia-tl-track .seg.history { background: linear-gradient(90deg, rgba(16, 185, 129, 0.45), var(--g-emerald)); border-radius: 3px 0 0 3px; }
+.gaia-tl-track .seg.projection { background: repeating-linear-gradient(90deg, var(--g-teal) 0 6px, transparent 6px 9px); }
+.gaia-tl-track .seg.fiction { background: repeating-linear-gradient(90deg, var(--g-gold) 0 2px, transparent 2px 6px); border-radius: 0 3px 3px 0; }
+.gaia-tl-thumb {
+  position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: var(--g-white); box-shadow: 0 0 0 3px var(--pc), 0 0 16px var(--pc); pointer-events: none; transition: left 0.15s;
+}
+.gaia-tl-track input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.gaia-tl-ticks { display: flex; justify-content: space-between; font-family: var(--g-mono); font-size: 9px; color: rgba(242, 247, 241, 0.4); }
+.gaia-tl-ticks span:nth-child(2) { margin-left: 18%; }
+.gaia-tl-ticks span:nth-child(3) { margin-right: 4%; }
+.gaia-toast {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); margin: 0; white-space: nowrap;
+  padding: 7px 14px; border-radius: 999px; font-size: 11.5px; background: rgba(6, 26, 20, 0.75); border: 1px solid var(--pc);
+  animation: gaia-rise 0.5s ease-out;
+}
+
+/* ── Consigne ────────────────────────────────────────────────────────── */
+.gaia-hint {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: max(118px, calc(env(safe-area-inset-bottom) + 110px));
+  margin: 0; padding: 8px 16px; border-radius: 999px; font-size: 12.5px; white-space: nowrap;
+  background: rgba(6, 26, 20, 0.5); border: 1px solid var(--g-line); backdrop-filter: blur(8px);
+  animation: gaia-rise 0.8s ease-out 0.6s both; pointer-events: none;
+}
+.w-hall .gaia-hint { bottom: max(36px, env(safe-area-inset-bottom)); }
+
+/* ── Étiquettes 3D ───────────────────────────────────────────────────── */
+.gaia-tags { position: fixed; inset: 0; overflow: hidden; }
+.gaia-tag {
+  position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  opacity: 0; transition: opacity 0.35s; will-change: transform; white-space: nowrap; text-align: center;
+  margin-left: 0; translate: -50% -100%;
+}
+.gaia-tag.on { opacity: 1; }
+.gaia-tag i { order: 3; width: 1px; height: 18px; background: linear-gradient(var(--tone), transparent); }
+.gaia-tag b {
+  font-family: var(--g-mono); font-weight: 600; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--g-white); text-shadow: 0 0 12px var(--tone), 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.gaia-tag small { font-size: 10.5px; color: rgba(242, 247, 241, 0.72); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+
+@keyframes gaia-rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ── Sans WebGL ──────────────────────────────────────────────────────── */
+.gaia-nogl { max-width: 560px; margin: 18vh auto 0; padding: 24px; text-align: center; line-height: 1.6; }
+.gaia-nogl h1 { font-family: var(--g-display); letter-spacing: 0.18em; }
+.gaia-nogl b { color: var(--g-lime); }
+.gaia-nogl a, .gaia-noscript a { color: var(--g-lime); }
+
+/* ── Mobile ──────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .gaia-where { display: none; }
+  .gaia-back { padding: 7px 11px; font-size: 11px; }
+  .gaia-zones { flex-direction: row; flex-wrap: wrap; right: 14px; }
+  .gaia-zones button { font-size: 10.5px; padding: 5px 10px 5px 8px; }
+  .gaia-tl-data { margin-left: 0; width: 100%; font-size: 10px; }
+  .gaia-hint { white-space: normal; width: calc(100vw - 40px); text-align: center; bottom: max(140px, calc(env(safe-area-inset-bottom) + 132px)); }
+  .gaia-toast { white-space: normal; width: calc(100vw - 40px); text-align: center; }
+  .gaia-melt { top: auto; bottom: 150px; transform: none; }
+  .gaia-melt input { height: 110px; }
+}
+
+.gaia-reduced .gaia-tag, .gaia-reduced .gaia-tl-thumb { transition: none; }
+.gaia-reduced .gaia-hint, .gaia-reduced .gaia-toast { animation: none; }

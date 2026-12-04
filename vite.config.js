@@ -53,6 +53,23 @@ export default ({ mode }) => {
     base,
     esbuild: { jsx: 'automatic' },
     plugins: [legacyThreeImports(), rewriteMetaAssets(base), localVoiceApi(env)],
+    /* En dev, Vite pré-bundle les dépendances avec esbuild, qui n'utilise pas les
+       plugins Vite : on applique la même redirection three → three-legacy ici. */
+    optimizeDeps: {
+      esbuildOptions: {
+        plugins: [
+          {
+            name: 'newera-legacy-three-esbuild',
+            setup(build) {
+              build.onResolve({ filter: /^three$/ }, (args) => {
+                if (!args.importer.includes('/node_modules/three-legacy/')) return undefined;
+                return { path: resolve(process.cwd(), 'node_modules/three-legacy/build/three.module.js') };
+              });
+            }
+          }
+        ]
+      }
+    },
     build: {
       outDir: 'build',
       rollupOptions: {
@@ -61,6 +78,7 @@ export default ({ mode }) => {
           museum: resolve(process.cwd(), 'musee/index.html'),
           collection: resolve(process.cwd(), 'collection/index.html'),
           orbital: resolve(process.cwd(), 'orbital/index.html'),
+          gaia: resolve(process.cwd(), 'gaia/index.html'),
           notFound: resolve(process.cwd(), '404.html')
         },
         output: {
