@@ -6,6 +6,24 @@
     <meta name="theme-color" content="#080f25" />
     <meta name="description" content="Explorez NEW ERA 2046, un musée immersif en 3D consacré à l'héritage humain." />
     <title>Le Musée — NEW ERA 2046</title>
+
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+    <link rel="alternate icon" href="/images/favicon.png" />
+    <link rel="apple-touch-icon" href="/images/favicon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NEW ERA 2046" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Le Musée — NEW ERA 2046" />
+    <meta property="og:description" content="Quatre salles en 3D, un guide holographique et une visite commentée. Entrez dans la grande galerie." />
+    <meta property="og:image" content="/images/share-card-musee.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="La grande galerie de NEW ERA 2046, vue en trois dimensions." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Le Musée — NEW ERA 2046" />
+    <meta name="twitter:description" content="Quatre salles en 3D, un guide holographique, une visite commentée." />
+    <meta name="twitter:image" content="/images/share-card-musee.jpg" />
   </head>
   <body>
     <canvas class="gallery-canvas" aria-label="Galerie interactive en trois dimensions"></canvas>
@@ -23,6 +41,7 @@
         <button class="room-link" data-room="space">03 <span>Exploration spatiale</span></button>
         <button class="room-link" data-room="earth">04 <span>Environnement & énergie</span></button>
       </nav>
+      <button class="gallery-coffee" id="gallery-coffee-break" aria-label="Pause café : utiliser la machine Litha Espresso de l'accueil"><span aria-hidden="true">&#9749;</span> Pause café</button>
       <a class="gallery-exit" href="../">Quitter la visite <span>↗</span></a>
     </header>
 
@@ -66,28 +85,28 @@
         <button class="gallery-back" id="gallery-back">Revenir à la galerie <span>↗</span></button>
       </aside>
 
-      <section class="ai-tour-ui" id="ai-tour-ui" aria-label="Visite de la galerie d’intelligence artificielle" aria-hidden="true">
-        <div class="ai-tour-heading">
+      <section class="tour-ui" id="tour-ui" aria-label="Visite guidée d’une galerie du musée" aria-hidden="true">
+        <div class="tour-heading">
           <div>
-            <p class="gallery-kicker"><span></span> BILLET VALIDÉ · SALLE 01</p>
-            <h2>Galerie <em>intelligence artificielle</em></h2>
+            <p class="gallery-kicker"><span></span> <span id="tour-heading-kicker">BILLET VALIDÉ</span></p>
+            <h2 id="tour-heading-title">Galerie</h2>
           </div>
-          <div class="tour-progress"><strong id="tour-visited-count">0</strong><span>/ 7<br>REPÈRES EXPLORÉS</span></div>
+          <div class="tour-progress"><strong id="tour-visited-count">0</strong><span>/ <span id="tour-total">0</span><br>REPÈRES EXPLORÉS</span></div>
         </div>
-        <article class="ai-exhibit-card" id="ai-exhibit-card" aria-live="polite" hidden>
-          <button class="ai-card-close" id="ai-card-close" type="button" aria-label="Fermer le repère">×</button>
-          <p class="gallery-kicker" id="ai-card-period"></p>
-          <p class="ai-card-guide" id="ai-card-guide"></p>
-          <h3 id="ai-card-title"></h3>
-          <p id="ai-card-description"></p>
-          <p class="ai-guide-status" id="ai-guide-status" role="status">Votre guide arrive…</p>
-          <button class="ai-card-listen" id="ai-card-listen" type="button">Réécouter l’explication <span>↗</span></button>
+        <article class="tour-exhibit-card" id="tour-exhibit-card" aria-live="polite" hidden>
+          <button class="tour-card-close" id="tour-card-close" type="button" aria-label="Fermer le repère">×</button>
+          <p class="gallery-kicker" id="tour-card-period"></p>
+          <p class="tour-card-guide" id="tour-card-guide"></p>
+          <h3 id="tour-card-title"></h3>
+          <p id="tour-card-description"></p>
+          <p class="tour-guide-status" id="tour-guide-status" role="status">Votre guide arrive…</p>
+          <button class="tour-card-listen" id="tour-card-listen" type="button">Réécouter l’explication <span>↗</span></button>
         </article>
-        <div class="ai-tour-footer">
+        <div class="tour-footer">
           <div class="guided-tour-controls" aria-label="Parcours des œuvres">
-            <button type="button" id="ai-tour-previous">← Précédent</button>
-            <span id="ai-tour-position" aria-live="polite">01 / 07</span>
-            <button type="button" id="ai-tour-next">Œuvre suivante →</button>
+            <button type="button" id="tour-previous">← Précédent</button>
+            <span id="tour-position" aria-live="polite">01 / 07</span>
+            <button type="button" id="tour-next">Œuvre suivante →</button>
           </div>
           <button class="tour-exit" id="tour-exit" type="button" aria-label="Quitter la visite">Quitter la visite <span>↗</span></button>
         </div>

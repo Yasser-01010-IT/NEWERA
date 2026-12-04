@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080F25" />
+    <meta name="description" content="Cette salle n'existe pas dans les archives de NEW ERA 2046." />
+    <meta name="robots" content="noindex" />
+    <title>Salle introuvable — NEW ERA 2046</title>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+    <link rel="alternate icon" href="/images/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+  </head>
+  <body class="museum-theme not-found">
+    <main class="nf-main">
+      <p class="eyebrow"><span></span> Erreur 404 · Archive manquante</p>
+      <h1>Cette salle a été<br><em>perdue au tirage.</em></h1>
+      <p class="nf-lead">
+        En 2046, la mémoire du musée s’efface par fragments. Celui que vous cherchez
+        n’est plus indexé — ou n’a jamais existé. Le croupier vous en propose un autre.
+      </p>
+
+      <div class="nf-cards" id="nf-cards" aria-live="polite">
+        <p class="sr-only">Trois cartes à retourner, chacune menant à une salle du musée.</p>
+      </div>
+
+      <div class="nf-actions">
+        <a class="primary-button" id="nf-home" href="/">Revenir à l’accueil <span aria-hidden="true">→</span></a>
+        <a class="text-button" id="nf-gallery" href="/musee/">Entrer dans la galerie <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <p class="nf-foot">NEW ERA 2046 · THE HUMAN LEGACY — un musée des réussites de l’humanité.</p>
+    </main>
+
+    <style>
+      :root { --navy: #080f25; --cyan: #55d6ff; --violet: #8b75db; --muted: #aab7ca; --line: rgba(170,183,202,.16); }
+      body { font-family: 'DM Sans', system-ui, sans-serif; color: #fff; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+      .eyebrow { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--cyan); }
+      .eyebrow > span:first-child { width: 34px; height: 1px; background: var(--cyan); }
+      .primary-button, .text-button {
+        display: inline-flex; gap: 10px; align-items: center;
+        font: inherit; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+        text-decoration: none; cursor: pointer; transition: .2s;
+      }
+      .primary-button { padding: 14px 26px; border: 1px solid var(--cyan); background: rgba(85,214,255,.12); color: #fff; }
+      .primary-button:hover { background: rgba(85,214,255,.24); }
+      .text-button { padding: 14px 4px; border: 0; background: none; color: var(--muted); }
+      .text-button:hover { color: #fff; }
+      .not-found { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 48px 24px;
+        background:
+          radial-gradient(circle at 20% 15%, rgba(85,214,255,.1), transparent 55%),
+          radial-gradient(circle at 80% 85%, rgba(139,117,219,.12), transparent 55%), #080f25; }
+      .nf-main { width: min(760px, 100%); }
+      .nf-main h1 { margin: 16px 0 18px; font-family: Syne, 'DM Sans', sans-serif; font-size: clamp(32px, 6vw, 60px); line-height: 1.02; font-weight: 600; }
+      .nf-main h1 em { font-style: normal; color: #55d6ff; }
+      .nf-lead { max-width: 54ch; color: #aab7ca; font-size: 13px; line-height: 1.85; }
+      .nf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 34px 0; }
+      .nf-card { position: relative; min-height: 142px; padding: 16px; border: 1px solid rgba(170,183,202,.16);
+        background: rgba(255,255,255,.02); color: inherit; text-align: left; cursor: pointer; transition: .25s; }
+      .nf-card:hover, .nf-card:focus-visible { border-color: var(--c, #55d6ff); background: rgba(255,255,255,.05); }
+      .nf-card small { display: block; font-size: 8px; letter-spacing: .16em; text-transform: uppercase; color: #aab7ca; }
+      .nf-card strong { display: block; margin-top: 10px; font-family: Syne, 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; color: var(--c, #55d6ff); }
+      .nf-card p { margin: 8px 0 0; font-size: 10px; line-height: 1.7; color: #aab7ca; }
+      .nf-card .nf-back { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #aab7ca; }
+      .nf-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+      .nf-foot { margin-top: 42px; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: rgba(170,183,202,.5); }
+      .not-found :is(a, button):focus-visible { outline: 2px solid #55d6ff; outline-offset: 3px; }
+      @media (prefers-reduced-motion: reduce) { .nf-card { transition: none; } }
+    </style>
+
+    <script type="module">
+      /* Thematic 404 (défi Casino, bonus « page 404 thématisée »; défi Brandak,
+         surface « écrans vides »). Three face-down cards; turning one reveals a
+         real room of the museum and links to it. Keyboard-operable, no timer,
+         and the destination is written on the card once turned — never
+         signalled by colour alone. */
+      /* This page is served for any unknown URL, so it cannot rely on
+         `import.meta.env.BASE_URL` being correct relative to where the browser
+         thinks it is. Derive the base from the deployment instead: on GitHub
+         Pages the site lives under /3d-portfolio/, on Vercel under /. */
+      const base = location.pathname.startsWith('/3d-portfolio/') ? '/3d-portfolio/' : '/';
+      document.getElementById('nf-home').href = base;
+      document.getElementById('nf-gallery').href = `${base}musee/`;
+
+      const rooms = [
+        { id: 'ai',     label: 'Salle 01', title: 'Intelligence artificielle', color: '#55d6ff', blurb: 'De Turing aux modèles génératifs.' },
+        { id: 'health', label: 'Salle 02', title: 'Santé & médecine',          color: '#80e6d3', blurb: 'Du génome séquencé aux thérapies géniques.' },
+        { id: 'space',  label: 'Salle 03', title: 'Exploration spatiale',      color: '#9e91ff', blurb: 'Observatoires orbitaux et horizons lunaires.' },
+        { id: 'earth',  label: 'Salle 04', title: 'Environnement & énergie',   color: '#8ee7aa', blurb: 'Renouvelables, matériaux, économie circulaire.' },
+      ];
+
+      // draw three distinct rooms, Fisher-Yates
+      const deck = rooms.slice();
+      for (let i = deck.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+
+      const container = document.getElementById('nf-cards');
+      for (const room of deck.slice(0, 3)) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'nf-card';
+        card.style.setProperty('--c', room.color);
+        card.innerHTML = '<small>Carte face cachée</small><span class="nf-back">Retourner pour révéler une salle</span>';
+        card.setAttribute('aria-label', 'Retourner une carte pour révéler une salle du musée');
+        card.addEventListener('click', () => {
+          if (card.dataset.turned) { window.location.href = `${base}musee/?salle=${room.id}`; return; }
+          card.dataset.turned = 'true';
+          card.innerHTML = `<small>${room.label}</small><strong>${room.title}</strong><p>${room.blurb}</p><span class="nf-back">Ouvrir cette salle →</span>`;
+          card.setAttribute('aria-label', `${room.title}, ${room.label}. Activer pour ouvrir cette salle.`);
+        });
+        container.append(card);
+      }
+    </script>
+  </body>
+</html>

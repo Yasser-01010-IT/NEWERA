@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; font-family: 'DM Sans', system-ui, sans-serif; color: #fff;
+    background:
+      radial-gradient(circle at 78% 22%, rgba(85,214,255,.20), transparent 52%),
+      radial-gradient(circle at 18% 82%, rgba(139,117,219,.22), transparent 55%),
+      #080f25; }
+  .frame { position: absolute; inset: 28px; border: 1px solid rgba(170,183,202,.22); }
+  .grid { position: absolute; inset: 0; opacity: .5;
+    background-image: linear-gradient(rgba(85,214,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(85,214,255,.055) 1px, transparent 1px);
+    background-size: 60px 60px; }
+  .wrap { position: relative; height: 100%; padding: 76px 84px; display: flex; flex-direction: column; justify-content: space-between; }
+  .brandline { display: flex; align-items: center; gap: 14px; }
+  .mark { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(85,214,255,.6);
+    background: radial-gradient(circle, #55d6ff 0 5px, transparent 6px), radial-gradient(circle, transparent 0 11px, rgba(139,117,219,.75) 11px 12px, transparent 13px); }
+  .brandline b { font-family: Syne, sans-serif; font-size: 19px; letter-spacing: .22em; font-weight: 700; }
+  .brandline span { font-size: 11px; letter-spacing: .3em; color: #aab7ca; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 13px; letter-spacing: .26em; text-transform: uppercase; color: #55d6ff; }
+  .eyebrow i { display: block; width: 44px; height: 1px; background: #55d6ff; }
+  h1 { margin: 22px 0 24px; font-family: Syne, sans-serif; font-size: 78px; line-height: .98; font-weight: 700; letter-spacing: -.015em; }
+  h1 em { font-style: normal; color: #55d6ff; }
+  p { max-width: 56ch; font-size: 20px; line-height: 1.6; color: #aab7ca; }
+  .meta { display: flex; gap: 46px; align-items: flex-end; justify-content: space-between; }
+  .stats { display: flex; gap: 46px; }
+  .stats div b { display: block; font-family: Syne, sans-serif; font-size: 34px; color: #fff; }
+  .stats div span { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #aab7ca; }
+  .url { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: #8b75db; }
+  .rings { position: absolute; right: -150px; top: 50%; translate: 0 -50%; width: 580px; height: 580px; }
+  .rings i { position: absolute; inset: 0; margin: auto; border-radius: 50%; border: 1px solid rgba(85,214,255,.22); }
+  .rings i:nth-child(1) { width: 580px; height: 580px; }
+  .rings i:nth-child(2) { width: 420px; height: 420px; border-color: rgba(139,117,219,.3); }
+  .rings i:nth-child(3) { width: 250px; height: 250px; border-color: rgba(85,214,255,.4); }
+  .rings i:nth-child(4) { width: 70px; height: 70px; border: 0; background: radial-gradient(circle, rgba(85,214,255,.9), transparent 70%); }
+</style></head>
+<body>
+  <div class="grid"></div>
+  <div class="rings"><i></i><i></i><i></i><i></i></div>
+  <div class="frame"></div>
+  <div class="wrap">
+    <div class="brandline"><span class="mark"></span><b>NEW ERA</b><span>2046 · THE HUMAN LEGACY</span></div>
+    <div>
+      <p class="eyebrow"><i></i> <span id="eyebrow">Archives de l’humanité · 2006—2046</span></p>
+      <h1 id="title">THE FUTURE<br><em>IS OUR LEGACY</em></h1>
+      <p id="lead">Le musée numérique des réussites de l’humanité. Quatre salles en 3D, un guide holographique, et une mémoire de 2046 qui s’efface.</p>
+    </div>
+    <div class="meta">
+      <div class="stats" id="stats">
+        <div><b>40</b><span>années</span></div>
+        <div><b>05</b><span>salles</span></div>
+        <div><b>∞</b><span>possibilités</span></div>
+      </div>
+      <div class="url">newera2046</div>
+    </div>
+  </div>
+  <script>
+    const variant = new URL(location.href).searchParams.get('v');
+    if (variant === 'musee') {
+      document.getElementById('eyebrow').textContent = 'La grande galerie · Visite guidée';
+      document.getElementById('title').innerHTML = 'ENTREZ DANS<br><em>LA GALERIE</em>';
+      document.getElementById('lead').textContent = 'Quatre salles en trois dimensions, un guide holographique qui marche avec vous, et une visite commentée des réussites humaines.';
+      document.getElementById('stats').innerHTML = '<div><b>04</b><span>salles 3D</span></div><div><b>13</b><span>œuvres</span></div><div><b>1</b><span>guide</span></div>';
+    }
+  </script>
+</body></html>

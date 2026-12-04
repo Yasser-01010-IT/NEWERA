@@ -1,0 +1,94 @@
+/* « La Roue des Mémoires ». Palette and type come from style.css tokens so the
+   feature reads as part of the museum rather than an arcade bolted onto it. */
+
+.roulette-section { position: relative; z-index: 1; }
+
+.roulette-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px; align-items: start; margin-bottom: 34px;
+}
+.roulette-head h2 { margin: 10px 0 14px; font-family: Syne, sans-serif; font-size: clamp(26px, 3.4vw, 44px); line-height: 1.05; font-weight: 600; }
+.roulette-head h2 em { font-style: normal; color: var(--cyan); }
+.roulette-intro { max-width: 60ch; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+
+.chip-counter {
+  display: grid; justify-items: center; gap: 4px; padding: 16px 22px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: radial-gradient(circle at 50% 0%, rgba(85, 214, 255, .14), transparent 70%);
+}
+.chip-counter strong { font-family: Syne, sans-serif; font-size: 28px; color: var(--cyan); }
+.chip-counter span { font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+.roulette-body { display: grid; grid-template-columns: minmax(280px, 400px) minmax(0, 1fr); gap: 42px; align-items: start; }
+
+/* --- the wheel ---------------------------------------------------------- */
+.roulette-stage { position: relative; display: grid; justify-items: center; gap: 18px; }
+.roulette-wheel { width: 100%; max-width: 360px; aspect-ratio: 1; transform-origin: 50% 50%; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .5)); }
+.roulette-wedge { stroke: var(--navy); stroke-width: .6; opacity: .82; cursor: pointer; transition: opacity .2s; }
+.roulette-wedge:hover { opacity: 1; }
+.roulette-wedge.selected { opacity: 1; stroke: var(--white); stroke-width: 1.2; }
+.roulette-hub { fill: var(--navy); stroke: var(--line); stroke-width: .6; }
+.roulette-label { font-size: 3.4px; font-weight: 600; fill: var(--navy); text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.roulette-pointer {
+  position: absolute; top: -6px; left: 50%; translate: -50% 0; z-index: 2;
+  width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 16px solid var(--cyan);
+}
+
+.roulette-spin {
+  padding: 14px 30px; border: 1px solid var(--cyan); border-radius: 999px;
+  background: rgba(85, 214, 255, .12); color: var(--white);
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: .2s;
+}
+.roulette-spin:hover:not(:disabled) { background: rgba(85, 214, 255, .22); }
+.roulette-spin:disabled { opacity: .45; cursor: progress; }
+.roulette-status { margin: 0; min-height: 3.4em; max-width: 42ch; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+/* --- the odds list: the wheel restated as text -------------------------- */
+.roulette-side h3 { margin: 0 0 8px; font-family: Syne, sans-serif; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.roulette-note { margin: 0 0 14px; color: var(--muted); font-size: 10px; line-height: 1.75; }
+.roulette-note code { color: var(--cyan); font-size: 10px; }
+
+.roulette-wager { padding: 18px; margin-bottom: 28px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+.wager-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.wager-row label { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.wager-row input { width: 80px; padding: 8px 10px; border: 1px solid var(--line); background: transparent; color: var(--white); }
+.wager-row output { flex: 1 1 200px; color: var(--cyan); font-size: 11px; }
+
+.roulette-odds { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 6px; max-height: 520px; overflow-y: auto; }
+.odds-row { border: 1px solid var(--line); background: rgba(255, 255, 255, .015); }
+.odds-row.selected { border-color: var(--cyan); background: rgba(85, 214, 255, .07); }
+.odds-pick {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  width: 100%; padding: 12px 14px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer;
+}
+.odds-rank { font-family: Syne, sans-serif; font-size: 10px; color: var(--muted); }
+.odds-copy strong { display: block; font-size: 12px; font-weight: 500; }
+.odds-copy small { display: block; margin-top: 2px; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.odds-value { font-family: Syne, sans-serif; font-size: 14px; color: var(--accent, var(--cyan)); }
+.odds-reasons { list-style: none; margin: 0; padding: 0 14px 10px; display: grid; gap: 3px; }
+.odds-reasons li { color: var(--muted); font-size: 9px; line-height: 1.6; }
+.odds-reasons span { display: inline-block; width: 1em; color: var(--cyan); }
+.odds-link { display: inline-block; padding: 0 14px 12px; color: var(--cyan); font-size: 10px; letter-spacing: .06em; text-decoration: none; }
+.odds-link:hover { text-decoration: underline; }
+
+.roulette-why { border-top: 1px solid var(--line); padding-top: 14px; }
+.roulette-why summary { cursor: pointer; font-size: 11px; letter-spacing: .04em; color: var(--white); }
+.roulette-why p { color: var(--muted); font-size: 10px; line-height: 1.8; }
+.roulette-profile { color: var(--cyan) !important; font-variant-numeric: tabular-nums; }
+
+/* --- focus, motion, small screens --------------------------------------- */
+.roulette-section :is(button, a, input, summary):focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.roulette-wedge:focus-visible { outline: 2px solid var(--white); }
+
+@media (prefers-reduced-motion: reduce) {
+  .roulette-wheel { transition: none !important; }
+}
+@media (max-width: 900px) {
+  .roulette-body { grid-template-columns: 1fr; gap: 32px; }
+  .roulette-head { grid-template-columns: 1fr; }
+  .chip-counter { justify-self: start; }
+}
+
+/* --- the visitor pass (détournement, défi Brandak) ---------------------- */
+.visitor-pass { display: block; width: 100%; max-width: 560px; height: auto; margin: 14px 0 12px; border: 1px solid var(--line); }
+.roulette-pass { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
