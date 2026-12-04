@@ -10,12 +10,15 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build",
-    "host": "vite --host"
+    "host": "vite --host",
+    "data:collection": "node tools/build-collection-data.mjs",
+    "build:loader": "npm --prefix packages/litha-coffee-loader run build"
   },
   "devDependencies": {
     "vite": "^4.0.0"
   },
   "dependencies": {
+    "@newera2046/litha-coffee-loader": "file:packages/litha-coffee-loader",
     "dat.gui": "^0.7.9",
     "framer-motion": "^14.14.0",
     "gh-pages": "^6.1.1",

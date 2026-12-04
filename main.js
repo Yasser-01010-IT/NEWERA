@@ -1,8 +1,15 @@
 import './style.css';
+import './src/casino/casino.css';
+import './src/casse/entropie.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader';
+import { LithaCoffeeLoader } from '@newera2046/litha-coffee-loader';
+import { mountWheel } from './src/casino/wheel.js';
+import { createEntropieGame } from './src/casse/entropie.js';
+import { observe } from './src/casino/engine.js';
+import { byId as catalogueById } from './src/casino/catalogue.js';
 
 const canvas = document.querySelector('.experience-canvas');
 const scene = new THREE.Scene();
@@ -39,6 +46,29 @@ const violetLight = new THREE.PointLight(0x8b75db, 12, 10);
 violetLight.position.set(-3, 1, -2);
 scene.add(violetLight);
 
+/* --- défi Litha Espresso : le loader café, sur un vrai chargement ---------
+   `room.glb` est un modèle Draco de ~336 ko, et GLTFLoader expose
+   `loaded / total` : c'est le cas « progression réelle de 0 à 100 % » demandé
+   par le défi, avec de vraies données plutôt qu'une barre simulée.
+   Le composant vient du registre npm (@newera2046/litha-coffee-loader) : il
+   ne connaît rien de ce projet, et ce projet ne connaît que son API. */
+const coffee = new LithaCoffeeLoader({
+  drink: 'espresso',
+  messages: [
+    'Préparation du musée…',
+    'Décompression des archives 2006—2046.',
+    'La crema se forme.',
+    'Encore quelques secondes avant 2046.',
+  ],
+  readyMessage: 'Le musée est prêt. Bonne visite !',
+  dismissLabel: 'Entrer',
+});
+coffee.start();
+const coffeeProgress = coffee.progressHandler();
+
+/* The original CSS spinner stays as the hard fallback: it is hidden in both
+   the success and the failure path, so a failed model never leaves a
+   permanent spinner on screen. Do not change that. */
 const draco = new DRACOLoader();
 draco.setDecoderPath('draco/');
 const loader = new GLTFLoader();
@@ -56,7 +86,13 @@ loader.load('models/room.glb', (gltf) => {
   });
   scene.add(room);
   document.getElementById('loader-wrapper').classList.add('loaded');
-}, undefined, () => document.getElementById('loader-wrapper').classList.add('loaded'));
+  coffee.finish();
+}, (event) => {
+  if (event.total) coffeeProgress(event.loaded, event.total);
+}, () => {
+  document.getElementById('loader-wrapper').classList.add('loaded');
+  coffee.finish();
+});
 
 const stars = new THREE.BufferGeometry();
 const positions = [];
@@ -150,7 +186,12 @@ function renderPeriod(key) {
   `;
 }
 renderPeriod('foundations');
+const PERIOD_TO_CATALOGUE = {
+  foundations: 'period-foundations', acceleration: 'period-acceleration', horizons: 'period-horizons',
+};
 document.querySelectorAll('.period').forEach(button => button.addEventListener('click', () => {
+  const periodEntry = catalogueById[PERIOD_TO_CATALOGUE[button.dataset.period]];
+  if (periodEntry) observe(periodEntry, 'exhibit');
   const eventCount = periodData[button.dataset.period].events.length;
   button.querySelector('.period-count').textContent = `${eventCount} repères`;
   document.querySelectorAll('.period').forEach(item => { item.classList.remove('active'); item.setAttribute('aria-selected', 'false'); });
@@ -182,7 +223,22 @@ function openModal(key) {
   document.getElementById('modal-close').focus();
 }
 function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); document.body.classList.remove('modal-open'); }
-document.querySelectorAll('[data-modal]').forEach(button => button.addEventListener('click', () => openModal(button.dataset.modal)));
+/* Every real interaction on this page feeds the recommender behind the wheel
+   (défi Casino). The ids map onto catalogue.js entries; anything without a
+   catalogue entry — the manifesto, for instance — is simply not observed. */
+const MODAL_TO_CATALOGUE = {
+  ai: 'room-ai', health: 'room-health', space: 'room-space', earth: 'room-earth',
+  ideal: 'scenario-ideal', realistic: 'scenario-realistic', critical: 'scenario-critical',
+};
+function observeModal(key) {
+  const entry = catalogueById[MODAL_TO_CATALOGUE[key]];
+  if (entry) observe(entry, key.startsWith('scenario') || MODAL_TO_CATALOGUE[key]?.startsWith('scenario') ? 'exhibit' : 'room');
+}
+
+document.querySelectorAll('[data-modal]').forEach(button => button.addEventListener('click', () => {
+  observeModal(button.dataset.modal);
+  openModal(button.dataset.modal);
+}));
 document.getElementById('mission-button').addEventListener('click', () => openModal('mission'));
 document.getElementById('modal-close').addEventListener('click', closeModal);
 modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
@@ -239,6 +295,26 @@ const observer = new IntersectionObserver(entries => {
   });
 }, { rootMargin: '-35% 0px -55% 0px' });
 sections.forEach(section => observer.observe(section));
+
+document.querySelectorAll('[data-collection-route]').forEach(link => {
+  link.href = `${import.meta.env.BASE_URL}collection/`;
+});
+
+/* --- défi « All in sur l'expérience utilisateur » : la roue des mémoires --- */
+mountWheel(document.getElementById('roulette-root'), { base: import.meta.env.BASE_URL });
+
+/* --- défi Capgemini « Casse-site » : Entropie 2046 ------------------------ */
+const entropie = createEntropieGame();
+document.getElementById('entropie-start').addEventListener('click', () => entropie.start());
+
+/* A spin can send the visitor to a timeline period or a Future Lab scenario;
+   `?focus=` opens the right one on arrival. */
+const focus = new URLSearchParams(location.search).get('focus');
+if (focus) {
+  const period = document.querySelector(`.period[data-period="${CSS.escape(focus)}"]`);
+  if (period) period.click();
+  else if (modalContent[focus]) openModal(focus);
+}
 
 document.querySelectorAll('[data-museum-route]').forEach(link => {
   link.href = `${import.meta.env.BASE_URL}musee/`;

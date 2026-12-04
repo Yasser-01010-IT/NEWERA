@@ -4,12 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080F25" />
-    <meta name="description" content="NEW ERA 2046 — Le musée numérique de l'héritage humain." />
+    <meta name="description" content="NEW ERA 2046 — Le musée numérique de l'héritage humain. Quarante ans de réussites, de 2006 à 2046." />
     <title>NEW ERA 2046 — The Human Legacy</title>
-    <script type="module" crossorigin src="/3d-portfolio/assets/main-0e5bf865.js"></script>
-    <link rel="modulepreload" crossorigin href="/3d-portfolio/assets/OrbitControls-424f1b10.js">
-    <link rel="modulepreload" crossorigin href="/3d-portfolio/assets/GLTFLoader-856984d4.js">
-    <link rel="stylesheet" href="/3d-portfolio/assets/index-198d9753.css">
+
+    <link rel="icon" type="image/svg+xml" href="/3d-portfolio/images/favicon.svg" />
+    <link rel="alternate icon" href="/3d-portfolio/images/favicon.png" />
+    <link rel="apple-touch-icon" href="/3d-portfolio/images/favicon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NEW ERA 2046" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="NEW ERA 2046 — The Human Legacy" />
+    <meta property="og:description" content="Le musée numérique de l'héritage humain. Quatre salles, quarante ans de réussites, et une mémoire de 2046 qui s'efface." />
+    <meta property="og:image" content="/3d-portfolio/images/share-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NEW ERA 2046 — The Human Legacy, musée numérique de l'héritage humain." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NEW ERA 2046 — The Human Legacy" />
+    <meta name="twitter:description" content="Le musée numérique de l'héritage humain. 2006—2046." />
+    <meta name="twitter:image" content="/3d-portfolio/images/share-card.jpg" />
+    <script type="module" crossorigin src="/3d-portfolio/assets/main-bf0cda70.js"></script>
+    <link rel="modulepreload" crossorigin href="/3d-portfolio/assets/modulepreload-polyfill-ec808ebb.js">
+    <link rel="modulepreload" crossorigin href="/3d-portfolio/assets/three-2bd3a537.js">
+    <link rel="modulepreload" crossorigin href="/3d-portfolio/assets/litha-coffee-loader-f9b74a9c.js">
+    <link rel="modulepreload" crossorigin href="/3d-portfolio/assets/engine-90b8ae14.js">
+    <link rel="stylesheet" href="/3d-portfolio/assets/index-b6aae084.css">
+    <link rel="stylesheet" href="/3d-portfolio/assets/style-198d9753.css">
   </head>
   <body class="museum-theme">
     <div class="experience" aria-hidden="true"><canvas class="experience-canvas"></canvas></div>
@@ -26,6 +47,7 @@
         <a class="nav-link" href="#timeline">Voyage dans le temps</a>
         <a class="nav-link" href="#future">Future Lab</a>
         <a class="nav-link" href="#historian">AI Historian</a>
+        <a class="nav-link" href="#roulette">La Roue</a>
       </nav>
       <a class="enter-button" href="#museum" data-museum-route>Entrer dans le musée <span>↗</span></a>
       <button class="menu-toggle" id="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
@@ -98,10 +120,26 @@
         </div>
       </section>
 
+      <section class="content-section roulette-section" id="roulette" aria-labelledby="roulette-title">
+        <h2 id="roulette-title" class="sr-only">La roue des mémoires</h2>
+        <div id="roulette-root"></div>
+      </section>
+
+      <section class="content-section demolition-section" id="entropie">
+        <div class="section-heading split-heading">
+          <div><p class="eyebrow">07 · Entropie 2046</p><h2>La mémoire <em>s’efface</em></h2></div>
+          <p>Le musée perd ses repères. Mettez-vous du côté de l’entropie&nbsp;: démolissez cette page, brique par brique, puis remettez-la en place.</p>
+        </div>
+        <div class="demolition-cta">
+          <button class="primary-button" id="entropie-start">Lancer la démolition <span aria-hidden="true">→</span></button>
+          <p class="demolition-note">Les briques sont les blocs réels de cette page, lus dans le DOM. Rien n’est détruit pour de bon&nbsp;: <kbd>Échap</kbd> quitte et tout revient. Jouable au clavier (<kbd>←</kbd> <kbd>→</kbd>, <kbd>Espace</kbd>).</p>
+        </div>
+      </section>
+
       <footer class="museum-footer">
         <a href="#home" class="footer-brand"><strong>NEW ERA</strong><span>2046 · THE HUMAN LEGACY</span></a>
         <p>Un musée numérique imaginé pour conserver la mémoire du progrès et inspirer les générations futures.</p>
-        <nav aria-label="Navigation de pied de page"><a href="#museum" data-museum-route>Le Musée</a><a href="#collections">Collections</a><a href="#future">Future Lab</a><a href="#historian">AI Historian</a></nav>
+        <nav aria-label="Navigation de pied de page"><a href="#museum" data-museum-route>Le Musée</a><a href="#collections">Collections</a><a href="#future">Future Lab</a><a href="#historian">AI Historian</a><a href="#roulette">La Roue</a><a data-collection-route href="#objets">Objets</a></nav>
         <div class="footer-meta"><span>© 2046 NEW ERA</span><span>Expérience conceptuelle</span><a href="#home">Accessibilité</a></div>
       </footer>
     </main>
