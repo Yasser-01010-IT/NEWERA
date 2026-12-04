@@ -23,6 +23,9 @@
         <button class="room-link" data-room="space">03 <span>Exploration spatiale</span></button>
         <button class="room-link" data-room="earth">04 <span>Environnement & énergie</span></button>
       </nav>
+      <a class="chronos-pill" href="#" id="chronos-pill" title="Vos jetons Chronos : misez-les à la Table du Bluff" aria-label="Jetons Chronos, ouvrir la Table du Bluff">
+        <span class="chronos-coin" aria-hidden="true">◈</span><span data-chronos-balance>100</span>
+      </a>
       <a class="gallery-exit" href="../">Quitter la visite <span>↗</span></a>
     </header>
 
@@ -31,7 +34,10 @@
         <p class="gallery-kicker"><span></span> VISITE IMMERSIVE · 2046</p>
         <h1 id="gallery-title">Choisissez<br><em>votre salle.</em></h1>
         <p>Chaque porte mène à un univers différent. Cliquez sur une porte pour l’ouvrir et rencontrer votre guide.</p>
-        <button class="gallery-start" id="gallery-start">Découvrir les portes <span>→</span></button>
+        <div class="gallery-actions">
+          <button class="gallery-start" id="gallery-start">Découvrir les portes <span>→</span></button>
+          <button class="gallery-start roulette-start" id="roulette-start" title="Laissez la roulette choisir votre salle">Salle au hasard <span aria-hidden="true">◎</span></button>
+        </div>
         <small class="gallery-hint">CLIQUEZ SUR UNE PORTE OU CHOISISSEZ UNE SALLE DANS LE MENU</small>
       </section>
 
@@ -44,6 +50,8 @@
           <span class="speech-indicator" aria-hidden="true"></span>
           <p id="exhibit-status" role="status">Le guide vous attend derrière la porte.</p>
         </div>
+        <button class="enter-room" id="enter-room">Entrer dans la salle <span aria-hidden="true">→</span></button>
+        <button class="bluff-open" id="bluff-open">S’asseoir à la Table du Bluff <span aria-hidden="true">♠</span></button>
         <button class="repeat-welcome" id="repeat-welcome">Réécouter l’accueil <span>↻</span></button>
         <button class="gallery-back" id="gallery-back">Revenir à la galerie <span>↗</span></button>
       </aside>
@@ -52,6 +60,110 @@
       <div class="gallery-controls" id="gallery-controls"><span>DRAG</span> ROTATION <i></i><span>SCROLL</span> APPROCHE</div>
       <a class="gallery-home" href="../">← Accueil</a>
     </main>
+    <div class="room-fade" id="room-fade" aria-hidden="true"></div>
+
+    <section class="room-ui" id="room-ui" aria-label="Salle du musée" aria-hidden="true">
+      <header class="room-top">
+        <div>
+          <p class="gallery-kicker" id="room-kicker">SALLE</p>
+          <h2 id="room-title">Salle</h2>
+        </div>
+        <nav class="room-dots" id="room-dots" aria-label="Zones de la salle"></nav>
+        <button class="room-exit" id="room-exit">Quitter la salle <span aria-hidden="true">↗</span></button>
+      </header>
+
+      <button class="room-arrow prev" id="room-prev" aria-label="Zone précédente"><span aria-hidden="true">←</span></button>
+      <button class="room-arrow next" id="room-next" aria-label="Zone suivante"><span aria-hidden="true">→</span></button>
+
+      <article class="zone-card" aria-live="polite">
+        <div class="zone-card-head">
+          <span class="zone-tag" id="zone-tag">FAIT HISTORIQUE</span>
+          <span class="zone-counter" id="zone-counter">ZONE 01</span>
+        </div>
+        <p class="zone-year" id="zone-year">1947</p>
+        <h3 id="zone-title">Innovation</h3>
+        <p class="zone-who" id="zone-who"></p>
+        <div class="zone-guide">
+          <span class="zone-guide-orb" aria-hidden="true"></span>
+          <div>
+            <strong id="zone-guide">GUIDE</strong>
+            <p id="zone-text"></p>
+          </div>
+        </div>
+        <ul class="zone-facts" id="zone-facts"></ul>
+        <div class="zone-actions">
+          <button class="zone-btn" id="zone-replay">Réécouter <span aria-hidden="true">↻</span></button>
+          <button class="zone-btn gold" id="zone-challenge">Défier au Bluff <span aria-hidden="true">♠</span></button>
+        </div>
+      </article>
+      <p class="room-hint">← → POUR CHANGER DE ZONE · GLISSER POUR TOURNER AUTOUR · ÉCHAP POUR SORTIR</p>
+    </section>
+
+    <section class="bluff-table" id="bluff-table" role="dialog" aria-modal="true" aria-labelledby="bluff-title" aria-hidden="true">
+      <div class="bluff-felt">
+        <header class="bluff-head">
+          <div>
+            <p class="gallery-kicker" id="bluff-room">TABLE CENTRALE</p>
+            <h2 id="bluff-title">Le Bluff de <em>l’Historien</em></h2>
+          </div>
+          <div class="bluff-head-tools">
+            <span class="chronos-pill static"><span class="chronos-coin" aria-hidden="true">◈</span><span data-chronos-balance>100</span></span>
+            <button class="bluff-tool" id="bluff-sound" aria-pressed="false">Son : coupé</button>
+            <button class="panel-close bluff-close" id="bluff-close" aria-label="Quitter la table">×</button>
+          </div>
+        </header>
+
+        <div class="bluff-layout">
+          <aside class="bluff-ai" aria-label="Ce que l’IA sait de vous">
+            <p class="bluff-label">LECTURE DE L’IA</p>
+            <p class="bluff-ai-intro">Votre maîtrise estimée, mise à jour à chaque carte. Le guide vise vos points faibles.</p>
+            <div class="bluff-meters" id="bluff-meters"></div>
+            <p class="bluff-stat">Taux de « Je te crois » <b id="bluff-credulity">50 %</b></p>
+            <details class="bluff-why">
+              <summary>Pourquoi cette carte ?</summary>
+              <ul id="bluff-reasoning"></ul>
+            </details>
+            <button class="bluff-tool" id="bluff-reset">Réinitialiser mon profil</button>
+          </aside>
+
+          <div class="bluff-stage">
+            <div class="bluff-card" id="bluff-card">
+              <div class="bluff-card-inner">
+                <div class="bluff-card-face bluff-card-back">
+                  <span class="card-suit" aria-hidden="true">♠</span>
+                  <small id="bluff-card-domain">SALLE 01</small>
+                  <strong id="bluff-card-title">Carte</strong>
+                  <span class="card-logo">NEW ERA · 2046</span>
+                </div>
+                <div class="bluff-card-face bluff-card-front">
+                  <strong class="bluff-verdict" id="bluff-verdict">VRAI</strong>
+                  <p id="bluff-truth"></p>
+                  <small id="bluff-explain"></small>
+                </div>
+              </div>
+            </div>
+            <blockquote class="bluff-claim" aria-live="polite"><span class="bluff-label">LE GUIDE AFFIRME</span><p id="bluff-claim"></p></blockquote>
+          </div>
+
+          <div class="bluff-controls">
+            <p class="bluff-label">VOTRE MISE</p>
+            <div class="bluff-bets" id="bluff-bets" role="group" aria-label="Montant de la mise"></div>
+            <div class="bluff-answers">
+              <button class="bluff-answer believe" id="bluff-believe">Je te crois</button>
+              <button class="bluff-answer call" id="bluff-call">Tu bluffes !</button>
+            </div>
+            <button class="bluff-tool hint" id="bluff-hint">Lire le croupier · 5 ◈</button>
+            <p class="bluff-hint-out" id="bluff-hint-out" hidden></p>
+            <p class="bluff-result" id="bluff-result" role="status" aria-live="polite"></p>
+            <button class="bluff-next" id="bluff-next" hidden>Carte suivante <span>→</span></button>
+            <div class="bluff-debrief" id="bluff-debrief" hidden></div>
+            <p class="bluff-legal">Jetons fictifs : aucun argent réel n’est en jeu.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="casino-toast" id="casino-toast" role="status" aria-live="polite"></div>
     <script type="module" src="../musee.js"></script>
   </body>
 </html>

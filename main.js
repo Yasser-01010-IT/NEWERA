@@ -1,5 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
+THREE.ColorManagement.enabled = false; // compatibilité three r152+ : rendu identique à l'origine
 import { OrbitControls } from 'three/addons/controls/OrbitControls';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader';
@@ -15,7 +16,8 @@ camera.position.set(1.1, 0.8, 3.5);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.useLegacyLights = true; // compatibilité three r155+
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.7;
 renderer.shadowMap.enabled = true;

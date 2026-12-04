@@ -1,7 +1,24 @@
 import './musee.css';
+import './casino/casino.css';
+import './salles/salles.css';
 import * as THREE from 'three';
+// Couleurs calibrées avant three r152 : gestion des couleurs à l'ancienne.
+THREE.ColorManagement.enabled = false;
 import gsap from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createBluffTable } from './casino/table.js';
+import { bindBalance, markRoomVisited, rewardOnce } from './casino/wallet.js';
+import { sfx } from './casino/sound.js';
+import { createInteriors } from './salles/interior.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { ACESFilmicToneMappingShader } from 'three/examples/jsm/shaders/ACESFilmicToneMappingShader.js';
+import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js';
+
+// Animations à l'heure même si une image est lente (chargement de modèles, PC modeste)
+gsap.ticker.lagSmoothing(0);
 
 const canvas = document.querySelector('.gallery-canvas');
 const loader = document.getElementById('gallery-loader');
@@ -15,11 +32,36 @@ camera.position.set(0, 2.8, 12.5);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.useLegacyLights = true; // éclairage calibré avant three r155
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.78;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+// Post-traitement : halo lumineux (bloom) sur les néons et hologrammes,
+// puis tonalité cinéma ACES et conversion sRGB.
+const renderPixelRatio = () => Math.min(devicePixelRatio, 1.5);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType }));
+composer.setPixelRatio(renderPixelRatio());
+composer.setSize(innerWidth, innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+// Avant three r153, les matériaux appliquaient déjà ACES dans la cible de rendu :
+// cette passe reproduit fidèlement le rendu calibré à l'origine.
+const materialToneMapping = new ShaderPass(ACESFilmicToneMappingShader);
+materialToneMapping.uniforms.exposure.value = renderer.toneMappingExposure;
+materialToneMapping.material.toneMapped = false;
+composer.addPass(materialToneMapping);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.45, 0.45, 0.86);
+composer.addPass(bloomPass);
+const toneMappingPass = new ShaderPass(ACESFilmicToneMappingShader);
+toneMappingPass.uniforms.exposure.value = renderer.toneMappingExposure;
+const gammaPass = new ShaderPass(GammaCorrectionShader);
+// La tonalité est appliquée par ces passes : on empêche three.js de la rajouter
+toneMappingPass.material.toneMapped = false;
+gammaPass.material.toneMapped = false;
+composer.addPass(toneMappingPass);
+composer.addPass(gammaPass);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -82,7 +124,7 @@ function makeDoorSign(exhibit) {
   context.font = '600 19px Arial';
   context.fillText('TOUCHER POUR ENTRER  →', 34, 180);
   const texture = new THREE.CanvasTexture(signCanvas);
-  texture.encoding = THREE.sRGBEncoding;
+  texture.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
 }
 
@@ -138,11 +180,11 @@ const exhibitData = [
     id: 'space',
     number: '03',
     title: 'Exploration spatiale',
-    short: 'AU-DELÀ DE LA TERRE',
-    period: 'SALLE 03 · 1957—2046',
-    description: 'Satellites, sondes et missions habitées ouvrent une fenêtre sur notre univers. Des jalons documentés côtoient ici des visions futures signalées comme telles.',
-    greeting: 'Bienvenue dans la salle de l’exploration spatiale. Préparez-vous à voyager au-delà de notre planète.',
-    status: 'Les étapes après 2026 sont prospectives.',
+    short: 'ORBITAL MUSEUM 2046',
+    period: 'SALLE 03 · 2006—2046',
+    description: 'Derrière cette porte s’ouvre l’Orbital Museum 2046 : quatre salles, des films avec « Time Freeze », un univers 3D, trois missions jouables et NOVA, guide holographique qui ne répond qu’à partir d’archives vérifiées.',
+    greeting: 'Bienvenue dans la salle de l’exploration spatiale. Entrez : l’Orbital Museum et NOVA, notre guide holographique, vous attendent.',
+    status: 'Histoire sourcée jusqu’en 2026 ; projections et futurs imaginés signalés.',
     color: 0x9e91ff,
     x: 2.4,
   },
@@ -268,9 +310,31 @@ function makeGuide(exhibit) {
   platform.position.set(0, 0.06, 0);
   guide.add(platform);
 
+  // Tenue de croupier (nœud papillon + visière), visible à la Table du Bluff
+  const croupier = new THREE.Group();
+  croupier.visible = false;
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe7c46a, emissive: 0x6b4a12, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.3 });
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 4), gold);
+    wing.rotation.z = side * Math.PI / 2;
+    wing.position.set(side * 0.1, 2.05, 0.42);
+    croupier.add(wing);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), gold);
+  knot.position.set(0, 2.05, 0.44);
+  croupier.add(knot);
+  const visor = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5, 0.5, 0.025, 32, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
+    new THREE.MeshStandardMaterial({ color: 0x2fbf71, emissive: 0x0d5c32, emissiveIntensity: 0.6, transparent: true, opacity: 0.75 }),
+  );
+  visor.position.set(0, 2.8, 0.12);
+  croupier.add(visor);
+  person.add(croupier);
+
   const ambient = new THREE.PointLight(exhibit.color, 5, 7);
   ambient.position.set(0, 2.2, 1.4);
   guide.add(ambient);
+  guide.userData.croupier = croupier;
   guide.userData.mouth = mouth;
   guide.userData.person = person;
   guide.userData.arms = arms;
@@ -377,6 +441,8 @@ const pointer = new THREE.Vector2();
 const clock = new THREE.Clock();
 let activeExhibit = null;
 let hovering = false;
+/** Salles intérieures (initialisées plus bas, une fois la Table du Bluff prête). */
+let interiors = null;
 
 function moveTo(position, target, duration = 1.5) {
   gsap.killTweensOf(camera.position);
@@ -402,16 +468,20 @@ function stopGuideSpeaking(id) {
     mouth.scale.y = 0.035;
   }
   if (guide) guide.userData.arms[1].rotation.z = 0;
+  guide?.userData.human?.setSpeaking(false);
   document.getElementById('exhibit-panel').classList.remove('speaking');
 }
 
-function speakWelcome() {
+/**
+ * Fait parler le guide de la salle active (synthèse vocale + animation 3D).
+ * `messages` personnalise les textes de statut affichés pendant la parole.
+ */
+function guideSay(speechText, messages = {}) {
   if (!activeExhibit) return;
   const status = document.getElementById('exhibit-status');
-  const speechText = `Bienvenue dans la salle ${activeExhibit.number}, ${activeExhibit.title}. Je suis votre guide. ${activeExhibit.greeting}`;
 
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-    status.textContent = 'La synthèse vocale n’est pas disponible sur ce navigateur. Le message est affiché ci-dessus.';
+    status.textContent = 'La synthèse vocale n’est pas disponible sur ce navigateur. Le message est affiché à l’écran.';
     return;
   }
 
@@ -424,9 +494,11 @@ function speakWelcome() {
   if (frenchVoice) utterance.voice = frenchVoice;
 
   utterance.onstart = () => {
-    status.textContent = 'Votre guide vous souhaite la bienvenue…';
-    const guide = guideGroups.get(activeExhibit.id);
+    status.textContent = messages.start ?? 'Votre guide parle…';
+    interiors?.setSpeaking(true);
+    const guide = guideGroups.get(activeExhibit?.id);
     const mouth = guide?.userData.mouth;
+    guide?.userData.human?.setSpeaking(true);
     document.getElementById('exhibit-panel').classList.add('speaking');
     if (mouth) {
       gsap.to(mouth.scale, { y: 0.12, duration: 0.12, repeat: -1, yoyo: true, ease: 'sine.inOut' });
@@ -434,18 +506,28 @@ function speakWelcome() {
     }
   };
   utterance.onend = () => {
-    status.textContent = 'Accueil terminé. Vous pouvez explorer la salle.';
+    status.textContent = messages.end ?? 'Votre guide a terminé.';
+    interiors?.setSpeaking(false);
     stopGuideSpeaking(activeExhibit?.id);
   };
   utterance.onerror = event => {
     if (event.error !== 'canceled') {
-      status.textContent = 'Audio indisponible — le message de bienvenue est affiché ci-dessus.';
+      status.textContent = 'Audio indisponible — le message est affiché à l’écran.';
     }
+    interiors?.setSpeaking(false);
     stopGuideSpeaking(activeExhibit?.id);
   };
 
-  status.textContent = 'Préparation de l’accueil audio…';
   window.speechSynthesis.speak(utterance);
+}
+
+function speakWelcome() {
+  if (!activeExhibit) return;
+  document.getElementById('exhibit-status').textContent = 'Préparation de l’accueil audio…';
+  guideSay(
+    `Bienvenue dans la salle ${activeExhibit.number}, ${activeExhibit.title}. Je suis votre guide. ${activeExhibit.greeting}`,
+    { start: 'Votre guide vous souhaite la bienvenue…', end: 'Accueil terminé. Vous pouvez explorer la salle, ou défier le guide à la Table du Bluff.' },
+  );
 }
 
 function closeExhibit(exhibit) {
@@ -460,7 +542,7 @@ function openExhibit(id) {
   const exhibit = exhibitData.find(item => item.id === id);
   if (!exhibit) return;
   if (activeExhibit?.id === id) {
-    speakWelcome();
+    enterRoom(id);
     return;
   }
   if (activeExhibit) closeExhibit(activeExhibit);
@@ -487,6 +569,14 @@ function openExhibit(id) {
   panel.setAttribute('aria-hidden', 'false');
   document.getElementById('gallery-caption').textContent = `SALLE ${exhibit.number} · ${exhibit.short}`;
   document.querySelectorAll('.room-link').forEach(button => button.classList.toggle('active', button.dataset.room === id));
+  document.getElementById('bluff-open').innerHTML = id === 'ai'
+    ? 'S’asseoir à la Table centrale du Bluff <span aria-hidden="true">♠</span>'
+    : `Défier le guide de la salle ${exhibit.number} <span aria-hidden="true">♠</span>`;
+  document.getElementById('enter-room').innerHTML = id === 'space'
+    ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
+    : 'Entrer dans la salle <span aria-hidden="true">→</span>';
+  const reward = markRoomVisited(id);
+  if (reward) toast(`+${reward.amount} jetons Chronos · nouvelle salle découverte`);
   speakWelcome();
 }
 
@@ -504,16 +594,19 @@ function returnToGallery() {
 function animate() {
   requestAnimationFrame(animate);
   const elapsed = clock.getElapsedTime();
+  interiors?.update(elapsed);
   exhibitData.forEach((exhibit, index) => {
     const guide = guideGroups.get(exhibit.id);
     if (guide?.visible) {
       guide.userData.person.position.y = Math.sin(elapsed * 1.4 + index) * 0.025;
+      guide.userData.human?.update(elapsed);
+      guide.userData.followHead?.();
     }
     const art = roomArtGroups.get(exhibit.id);
     art.rotation.y = elapsed * 0.18 + index * 0.6;
   });
   controls.update();
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 animate();
@@ -522,10 +615,183 @@ requestAnimationFrame(() => loader.classList.add('hidden'));
 document.getElementById('gallery-start').addEventListener('click', () => {
   document.getElementById('gallery-welcome').classList.add('leaving');
 });
-document.querySelectorAll('.room-link').forEach(button => button.addEventListener('click', () => openExhibit(button.dataset.room)));
+document.querySelectorAll('.room-link').forEach(button => button.addEventListener('click', () => {
+  bluffTable.close();
+  goToRoom(button.dataset.room);
+}));
 document.getElementById('panel-close').addEventListener('click', returnToGallery);
 document.getElementById('gallery-back').addEventListener('click', returnToGallery);
 document.getElementById('repeat-welcome').addEventListener('click', speakWelcome);
+
+// ── Casino : Table du Bluff, jetons, roulette, easter egg ──────────────
+
+const toastEl = document.getElementById('casino-toast');
+let toastTimer = 0;
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+  sfx.chip();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+}
+
+function setCroupier(on) {
+  guideGroups.forEach(guide => { guide.userData.croupier.visible = on; });
+}
+
+bindBalance();
+const bluffTable = createBluffTable({
+  say: text => guideSay(text, { start: 'Le croupier parle…', end: 'À vous de jouer.' }),
+  onOpen: () => {
+    document.body.classList.add('at-table');
+    if (interiors?.isActive()) return; // l'hologramme de la salle devient le croupier
+    setCroupier(true);
+    // Cadrage plus haut : le croupier reste visible au-dessus du tapis
+    const x = activeExhibit.x;
+    moveTo({ x: x + 0.2, y: 3.4, z: -2.2 }, { x, y: 0.9, z: doorWallZ - 0.2 }, 1.1);
+  },
+  onClose: () => {
+    setCroupier(false);
+    document.body.classList.remove('at-table');
+    window.speechSynthesis?.cancel();
+    if (activeExhibit && !interiors?.isActive()) {
+      const x = activeExhibit.x;
+      moveTo({ x: x + 0.2, y: 3.1, z: -2.2 }, { x, y: 3.15, z: doorWallZ - 0.2 }, 1);
+    }
+  },
+  onRecommend: roomId => goToRoom(roomId, { enter: true }),
+});
+
+// ── Salles intérieures : zones, guide-hologramme, flèches ─────────────
+
+interiors = createInteriors({
+  scene,
+  renderer,
+  camera,
+  controls,
+  moveTo,
+  say: text => guideSay(text, { start: 'Le guide holographique parle…', end: 'Utilisez les flèches pour changer de zone.' }),
+  hideWhenInside: [room, ...guideGroups.values()],
+  onChallenge: roomId => bluffTable.open(roomId === 'ai' ? null : roomId),
+  onExit: () => {
+    // Retour instantané devant la porte (l'écran est en fondu au noir)
+    if (!activeExhibit) return;
+    const x = activeExhibit.x;
+    camera.position.set(x + 0.2, 3.1, -2.2);
+    controls.target.set(x, 3.15, doorWallZ - 0.2);
+    controls.update();
+    document.getElementById('exhibit-status').textContent = 'De retour dans la galerie. Choisissez une autre porte ou revenez dans la salle.';
+  },
+});
+
+/** Porte 03 : l'Orbital Museum 2046 est une expérience à part entière (orbital/). */
+const ORBITAL_URL = `${import.meta.env.BASE_URL}orbital/`;
+// Retour arrière depuis l'Orbital Museum (cache de navigation) : rouvrir la galerie.
+window.addEventListener('pageshow', () => document.getElementById('room-fade')?.classList.remove('on'));
+
+function enterRoom(id = activeExhibit?.id) {
+  const exhibit = exhibitData.find(item => item.id === id);
+  if (!exhibit) return;
+  bluffTable.close();
+  if (id === 'space') {
+    const fade = document.getElementById('room-fade');
+    fade?.classList.add('on');
+    setTimeout(() => { window.location.href = ORBITAL_URL; }, 650);
+    return;
+  }
+  interiors.enter(id, exhibit);
+}
+
+/** Va vers une salle depuis n'importe où (galerie ou autre salle intérieure). */
+async function goToRoom(id, { enter = false } = {}) {
+  if (interiors.isActive()) {
+    if (interiors.activeRoom() === id) return;
+    await interiors.exit({ silent: true });
+    enter = true;
+  }
+  openExhibit(id);
+  if (enter) setTimeout(() => enterRoom(id), 700);
+}
+
+document.getElementById('enter-room').addEventListener('click', () => enterRoom());
+
+/** Salle 01 (IA) = table centrale adaptative ; autres salles = table du domaine. */
+function sitAtTable() {
+  if (interiors.isActive()) {
+    const roomId = interiors.activeRoom();
+    bluffTable.open(roomId === 'ai' ? null : roomId);
+    return;
+  }
+  if (!activeExhibit) openExhibit('ai');
+  bluffTable.open(activeExhibit.id === 'ai' ? null : activeExhibit.id);
+}
+document.getElementById('bluff-open').addEventListener('click', sitAtTable);
+document.getElementById('chronos-pill').addEventListener('click', event => {
+  event.preventDefault();
+  sitAtTable();
+});
+
+/** Mode aléatoire : une roulette parcourt les salles et s'arrête sur l'une d'elles. */
+let spinning = false;
+function spinRoulette() {
+  if (spinning) return;
+  spinning = true;
+  const links = [...document.querySelectorAll('.room-link')];
+  const target = Math.floor(Math.random() * links.length);
+  const steps = links.length * 3 + target;
+  const caption = document.getElementById('gallery-caption');
+  document.getElementById('gallery-welcome').classList.add('leaving');
+  sfx.roulette(steps + 1);
+  let i = 0;
+  const tick = () => {
+    const current = links[i % links.length];
+    links.forEach(link => link.classList.toggle('active', link === current));
+    caption.textContent = `ROULETTE · SALLE ${current.textContent.trim().slice(0, 2)} ?`;
+    if (i >= steps) {
+      spinning = false;
+      toast('Rien ne va plus ! La roulette a choisi votre salle.');
+      openExhibit(current.dataset.room);
+      return;
+    }
+    i += 1;
+    setTimeout(tick, 50 + i * 12);
+  };
+  tick();
+}
+document.getElementById('roulette-start').addEventListener('click', spinRoulette);
+
+// Easter egg : taper 7-7-7 déclenche le jackpot
+let sevens = '';
+window.addEventListener('keydown', event => {
+  if (event.target instanceof HTMLInputElement) return;
+  if (!bluffTable.isOpen() && interiors.handleKey(event)) {
+    event.preventDefault();
+    return;
+  }
+  sevens = (sevens + event.key).slice(-3);
+  if (sevens !== '777') return;
+  sevens = '';
+  sfx.jackpot();
+  document.body.classList.remove('jackpot');
+  void document.body.offsetWidth;
+  document.body.classList.add('jackpot');
+  const reward = rewardOnce('jackpot-777', 77, 'Jackpot 777');
+  toast(reward ? 'JACKPOT 777 ! +77 jetons Chronos' : 'Jackpot… déjà encaissé. La maison se souvient de tout.');
+});
+
+// Liens profonds depuis l'accueil : ?room=ai|health|space|earth|random, &enter=1 (salle intérieure), &table=1
+const params = new URLSearchParams(window.location.search);
+if (params.has('debug')) window.__museum = { scene, camera, controls, renderer, guideGroups, interiors: () => interiors };
+const requestedRoom = params.get('room');
+if (requestedRoom === 'random') {
+  setTimeout(spinRoulette, 600);
+} else if (requestedRoom && exhibitData.some(exhibit => exhibit.id === requestedRoom)) {
+  setTimeout(() => {
+    openExhibit(requestedRoom);
+    if (params.get('enter') === '1') setTimeout(() => enterRoom(requestedRoom), 900);
+    else if (params.get('table') === '1') setTimeout(sitAtTable, 1200);
+  }, 400);
+}
 
 function setPointer(event) {
   pointer.x = event.clientX / innerWidth * 2 - 1;
@@ -534,6 +800,7 @@ function setPointer(event) {
 }
 
 canvas.addEventListener('pointermove', event => {
+  if (interiors.isActive()) return;
   setPointer(event);
   const hit = raycaster.intersectObjects(selectable, false).length > 0;
   if (hit !== hovering) {
@@ -543,6 +810,7 @@ canvas.addEventListener('pointermove', event => {
 });
 canvas.addEventListener('pointerleave', () => { hovering = false; canvas.style.cursor = 'grab'; });
 canvas.addEventListener('click', event => {
+  if (bluffTable.isOpen() || interiors.isActive()) return;
   setPointer(event);
   const hit = raycaster.intersectObjects(selectable, false)[0];
   if (hit) openExhibit(hit.object.userData.roomId);
@@ -553,4 +821,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  composer.setPixelRatio(renderPixelRatio());
+  composer.setSize(innerWidth, innerHeight);
+  bloomPass.setSize(innerWidth / 2, innerHeight / 2);
 });
