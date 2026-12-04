@@ -60,13 +60,27 @@
         <h2 id="free-ticket-heading" tabindex="-1">Roulette du musée</h2>
         <div class="free-ticket-wheel-stage">
           <span class="free-ticket-pointer" aria-hidden="true"></span>
-          <svg class="free-ticket-wheel" id="free-ticket-wheel" viewBox="0 0 100 100" role="img" aria-labelledby="free-ticket-wheel-title">
-            <title id="free-ticket-wheel-title">Roulette : quatre cases billet gratuit et une case pour rejouer</title>
-            <g class="free-ticket-rotor"></g>
-            <circle class="free-ticket-hub" cx="50" cy="50" r="7"></circle>
-          </svg>
+          <button class="free-ticket-wheel-control" id="free-ticket-wheel-control" type="button" aria-label="Faire tourner la roulette du musée" aria-describedby="free-ticket-odds free-ticket-choice-hint">
+            <svg class="free-ticket-wheel" id="free-ticket-wheel" viewBox="0 0 100 100" role="img" aria-labelledby="free-ticket-wheel-title free-ticket-wheel-desc">
+              <title id="free-ticket-wheel-title">Roulette de casino européenne à un zéro, numérotée de 0 à 36</title>
+              <desc id="free-ticket-wheel-desc">Choisissez un numéro, puis lancez la roue. Vous gagnez un billet si la bille s’arrête sur ce numéro.</desc>
+              <defs>
+                <radialGradient id="free-ticket-gold" cx="38%" cy="32%">
+                  <stop offset="0%" stop-color="#fff3b2" />
+                  <stop offset="56%" stop-color="#edcf79" />
+                  <stop offset="100%" stop-color="#b68935" />
+                </radialGradient>
+              </defs>
+              <g class="free-ticket-rotor"></g>
+            </svg>
+          </button>
         </div>
-        <p class="free-ticket-odds" id="free-ticket-odds">4 cases gagnantes sur 5 · 80 % de chances par tour.</p>
+        <p class="free-ticket-odds" id="free-ticket-odds">Une chance sur 37 · 2,7 % si le numéro choisi sort.</p>
+        <label class="free-ticket-selection-label" for="free-ticket-number">Choisissez votre numéro</label>
+        <select class="free-ticket-number-select" id="free-ticket-number" aria-describedby="free-ticket-choice-hint">
+          <option value="">Choisissez un numéro…</option>
+        </select>
+        <p class="free-ticket-choice-hint" id="free-ticket-choice-hint">Choisissez dans la liste ou touchez un numéro sur la roue.</p>
         <p class="free-ticket-no-stake">Aucune mise ni jeton requis.</p>
         <button class="free-ticket-spin" id="free-ticket-spin" type="button">Faire tourner la roulette</button>
         <p class="free-ticket-status" id="free-ticket-status" role="status" aria-live="polite" aria-atomic="true">Tentez votre chance : un billet gratuit vous attend peut-être.</p>

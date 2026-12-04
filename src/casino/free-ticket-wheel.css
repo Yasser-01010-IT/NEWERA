@@ -39,7 +39,7 @@
 
 .free-ticket-wheel-stage {
   position: relative;
-  width: min(190px, 100%);
+  width: min(232px, 100%);
   margin: 14px auto 10px;
 }
 
@@ -51,6 +51,22 @@
   transform-origin: 50% 50%;
 }
 
+.free-ticket-wheel-control {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.free-ticket-wheel-control:hover:not(:disabled) .free-ticket-wheel {
+  filter: brightness(1.08) drop-shadow(0 8px 18px rgba(0, 0, 0, .42));
+}
+
+.free-ticket-wheel-control:disabled { cursor: default; }
+.free-ticket-wheel-control:focus-visible { outline: 2px solid #55d6ff; outline-offset: 4px; }
+
 .free-ticket-pointer {
   position: absolute;
   z-index: 1;
@@ -58,35 +74,86 @@
   left: 50%;
   width: 0;
   height: 0;
-  border-top: 15px solid #fff;
+  border-top: 15px solid #f5d274;
   border-right: 8px solid transparent;
   border-left: 8px solid transparent;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8));
+  pointer-events: none;
   transform: translateX(-50%);
 }
 
-.free-ticket-segment {
-  stroke: #080f25;
-  stroke-width: 1.2;
+.free-ticket-wheel-bed {
+  fill: #17110b;
+  stroke: #d4a84e;
+  stroke-width: .6;
 }
 
-.free-ticket-label {
-  fill: #081025;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 3.1px;
+.free-ticket-separators line {
+  stroke: #bd713d;
+  stroke-width: .28;
+}
+
+.free-ticket-pocket {
+  stroke: #e2b953;
+  stroke-width: .24;
+}
+
+.free-ticket-pocket-choice { cursor: pointer; }
+
+.free-ticket-pocket-choice.is-selected .free-ticket-pocket {
+  stroke: #fff3b2;
+  stroke-width: 1.1;
+  filter: brightness(1.25);
+}
+
+.free-ticket-pocket-choice.is-selected .free-ticket-number { fill: #fff3b2; }
+
+.free-ticket-number {
+  fill: #fff;
+  font-family: Georgia, serif;
+  font-size: 4.1px;
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: .18;
 }
 
-.free-ticket-label-light {
-  fill: #fff;
+.free-ticket-inner-ring {
+  fill: url(#free-ticket-gold);
+  stroke: #f5d985;
+  stroke-width: .7;
+}
+
+.free-ticket-hub-spoke {
+  stroke: #a9792b;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+}
+
+.free-ticket-hub-pin {
+  fill: #c99c4e;
+  stroke: #fff0ae;
+  stroke-width: .55;
 }
 
 .free-ticket-hub {
-  fill: #080f25;
-  stroke: rgba(255, 255, 255, .6);
+  fill: url(#free-ticket-gold);
+  stroke: #fff0ae;
   stroke-width: 1;
+}
+
+.free-ticket-hub-core {
+  fill: #fff3bd;
+  stroke: #b68935;
+  stroke-width: .7;
+}
+
+.free-ticket-wheel-rim {
+  fill: none;
+  stroke: #f2d17a;
+  stroke-width: .55;
 }
 
 .free-ticket-odds {
@@ -101,6 +168,37 @@
   margin: 0 0 12px;
   color: #aab7ca;
   font-size: 10px;
+}
+
+.free-ticket-selection-label {
+  display: block;
+  margin: 10px 0 5px;
+  color: #d7dfef;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.free-ticket-number-select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid rgba(85, 214, 255, .6);
+  border-radius: 0;
+  background: #080f25;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.free-ticket-number-select:disabled { opacity: .7; }
+
+.free-ticket-choice-hint {
+  margin: 5px 0 8px;
+  color: #aab7ca;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: left;
 }
 
 .free-ticket-spin {
@@ -216,7 +314,7 @@
   }
 
   .free-ticket-wheel-stage {
-    width: min(116px, 100%);
+    width: min(148px, 100%);
     margin: 8px auto 5px;
   }
 
@@ -240,6 +338,21 @@
   .free-ticket-roulette.hidden { transform: translateX(14px); }
   .free-ticket-wheel-stage { width: 105px; margin: 6px auto; }
   .free-ticket-no-stake { margin-bottom: 7px; }
+}
+
+@media (max-height: 520px) and (max-width: 760px) {
+  .free-ticket-roulette {
+    bottom: 60px;
+    max-height: calc(100vh - 72px);
+    overflow-y: auto;
+  }
+
+  .free-ticket-wheel-stage { width: min(96px, 100%); margin: 6px auto; }
+  .free-ticket-kicker { margin-bottom: 4px; }
+  .free-ticket-roulette h2 { font-size: 13px; }
+  .free-ticket-selection-label { margin-top: 5px; }
+  .free-ticket-no-stake { margin-bottom: 5px; }
+  .free-ticket-status { min-height: 2em; }
 }
 
 @media (prefers-reduced-motion: reduce) {

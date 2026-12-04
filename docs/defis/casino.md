@@ -24,8 +24,10 @@
    musée pour la voir bouger.
 
 Dans la galerie 3D, une seconde roulette est proposée à droite dans le hall :
-quatre cases sur cinq attribuent un billet gratuit (80 % par tour), sans mise
-ni jeton. Après un tour perdant, le visiteur peut réessayer.
+elle reprend la roue européenne de casino à un zéro, avec 37 numéros. Le
+visiteur en choisit un avant le lancer ; il gagne un billet gratuit uniquement
+si la bille s’arrête sur ce numéro (1 chance sur 37, soit 2,7 % par tour).
+Aucune mise ni jeton n’est requis.
 
 > Pour repartir d'un profil neutre : *« Réinitialiser mon profil »*, dans le
 > même dépliant.
@@ -129,9 +131,10 @@ Pour que le jury n'en manque aucune :
    informé.
 6. **Le croupier** : le moteur s'appelle « Le Croupier des Mémoires » dans le
    code et dans la documentation.
-7. **La roulette bonus du hall 3D** : 4 cases gagnantes sur 5 (80 % par tour),
-   sans mise ; le billet gratuit est présenté à la prochaine billetterie. Elle
-   est indépendante de la roue des Mémoires et de son économie de jetons.
+7. **La roulette bonus du hall 3D** : roue européenne à un zéro ; le visiteur
+   choisit un numéro parmi 37 et gagne un billet si le numéro choisi sort
+   (2,7 % par tour), sans mise. Elle est indépendante de la roue des Mémoires
+   et de son économie de jetons.
 
 ---
 
