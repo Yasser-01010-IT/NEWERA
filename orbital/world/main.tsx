@@ -16,6 +16,6 @@ if (webglAvailable()) {
       <h1>ORBITAL MUSEUM <b>2046</b></h1>
       <p>Cet univers est entièrement en 3D. Votre navigateur ne permet pas l’affichage 3D (WebGL désactivé ou non pris en charge).</p>
       <p>Essayez avec un navigateur récent (Chrome, Edge, Firefox, Safari) ou activez l’accélération matérielle.</p>
-      <a href="${asset('musee/?room=space')}">← Retour au musée NEW ERA</a>
+      <a href="${asset('musee/?salle=space')}">← Retour au musée NEW ERA</a>
     </div>`;
 }

@@ -1,838 +1,18 @@
 import './musee.css';
-import './casino/casino.css';
-import './salles/salles.css';
-import * as THREE from 'three';
-// Couleurs calibrées avant three r152 : gestion des couleurs à l'ancienne.
-THREE.ColorManagement.enabled = false;
+import * as THREE from 'three-legacy';
 import gsap from 'gsap';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createBluffTable } from './casino/table.js';
-import { bindBalance, markRoomVisited, rewardOnce } from './casino/wallet.js';
-import { sfx } from './casino/sound.js';
-import { createInteriors } from './salles/interior.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { ACESFilmicToneMappingShader } from 'three/examples/jsm/shaders/ACESFilmicToneMappingShader.js';
-import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js';
-
-// Animations à l'heure même si une image est lente (chargement de modèles, PC modeste)
-gsap.ticker.lagSmoothing(0);
-
-const canvas = document.querySelector('.gallery-canvas');
-const loader = document.getElementById('gallery-loader');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080f25);
-scene.fog = new THREE.FogExp2(0x080f25, 0.012);
-
-const camera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 2.8, 12.5);
-
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.useLegacyLights = true; // éclairage calibré avant three r155
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.78;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-// Post-traitement : halo lumineux (bloom) sur les néons et hologrammes,
-// puis tonalité cinéma ACES et conversion sRGB.
-const renderPixelRatio = () => Math.min(devicePixelRatio, 1.5);
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType }));
-composer.setPixelRatio(renderPixelRatio());
-composer.setSize(innerWidth, innerHeight);
-composer.addPass(new RenderPass(scene, camera));
-// Avant three r153, les matériaux appliquaient déjà ACES dans la cible de rendu :
-// cette passe reproduit fidèlement le rendu calibré à l'origine.
-const materialToneMapping = new ShaderPass(ACESFilmicToneMappingShader);
-materialToneMapping.uniforms.exposure.value = renderer.toneMappingExposure;
-materialToneMapping.material.toneMapped = false;
-composer.addPass(materialToneMapping);
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.45, 0.45, 0.86);
-composer.addPass(bloomPass);
-const toneMappingPass = new ShaderPass(ACESFilmicToneMappingShader);
-toneMappingPass.uniforms.exposure.value = renderer.toneMappingExposure;
-const gammaPass = new ShaderPass(GammaCorrectionShader);
-// La tonalité est appliquée par ces passes : on empêche three.js de la rajouter
-toneMappingPass.material.toneMapped = false;
-gammaPass.material.toneMapped = false;
-composer.addPass(toneMappingPass);
-composer.addPass(gammaPass);
-
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true;
-controls.dampingFactor = 0.055;
-controls.enablePan = false;
-controls.minDistance = 3.2;
-controls.maxDistance = 15;
-controls.maxPolarAngle = Math.PI * 0.49;
-controls.minPolarAngle = Math.PI * 0.24;
-controls.target.set(0, 1.5, -3);
-
-scene.add(new THREE.HemisphereLight(0xbadfff, 0x101329, 0.62));
-const ceilingLight = new THREE.PointLight(0x55d6ff, 12, 26);
-ceilingLight.position.set(0, 8, -2);
-scene.add(ceilingLight);
-const entranceLight = new THREE.PointLight(0x8b75db, 9, 20);
-entranceLight.position.set(-7, 5, 5);
-scene.add(entranceLight);
-
-const materials = {
-  wall: new THREE.MeshStandardMaterial({ color: 0x080e1f, roughness: 0.82, metalness: 0.16 }),
-  floor: new THREE.MeshStandardMaterial({ color: 0x060b19, roughness: 0.48, metalness: 0.36 }),
-  trim: new THREE.MeshStandardMaterial({ color: 0x253454, roughness: 0.35, metalness: 0.7 }),
-  cyan: new THREE.MeshStandardMaterial({ color: 0x55d6ff, emissive: 0x1766b9, emissiveIntensity: 1.4, metalness: 0.25, roughness: 0.25 }),
-  door: new THREE.MeshStandardMaterial({ color: 0x132344, emissive: 0x102b51, emissiveIntensity: 0.35, roughness: 0.36, metalness: 0.58 }),
-  doorInset: new THREE.MeshStandardMaterial({ color: 0x0b1930, emissive: 0x0c2442, emissiveIntensity: 0.5, roughness: 0.28, metalness: 0.48 }),
-};
-
-function box(parent, size, position, material, castShadow = false) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-  mesh.position.set(...position);
-  mesh.castShadow = castShadow;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function makeDoorSign(exhibit) {
-  const signCanvas = document.createElement('canvas');
-  signCanvas.width = 768;
-  signCanvas.height = 220;
-  const context = signCanvas.getContext('2d');
-  const color = `#${exhibit.color.toString(16).padStart(6, '0')}`;
-  context.fillStyle = '#081329';
-  context.fillRect(0, 0, signCanvas.width, signCanvas.height);
-  context.strokeStyle = color;
-  context.lineWidth = 3;
-  context.strokeRect(8, 8, signCanvas.width - 16, signCanvas.height - 16);
-  context.fillStyle = color;
-  context.font = '600 27px Arial';
-  context.fillText(`NEW ERA 2046  /  SALLE ${exhibit.number}`, 34, 57);
-  context.fillStyle = '#ffffff';
-  context.font = '600 42px Arial';
-  let title = exhibit.title.toUpperCase();
-  while (context.measureText(title).width > 690) {
-    context.font = `${Number(context.font.match(/\d+/)[0]) - 1}px Arial`;
-  }
-  context.fillText(title, 34, 122);
-  context.fillStyle = '#aab7ca';
-  context.font = '600 19px Arial';
-  context.fillText('TOUCHER POUR ENTRER  →', 34, 180);
-  const texture = new THREE.CanvasTexture(signCanvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
-}
-
-const room = new THREE.Group();
-scene.add(room);
-box(room, [24, 0.35, 29], [0, -0.22, -1.5], materials.floor);
-box(room, [24, 0.24, 29], [0, 9.2, -1.5], materials.wall);
-box(room, [0.35, 9.4, 29], [-12, 4.45, -1.5], materials.wall);
-box(room, [0.35, 9.4, 29], [12, 4.45, -1.5], materials.wall);
-box(room, [24, 9.4, 0.35], [0, 4.45, -16], materials.wall);
-
-for (let x = -10; x <= 10; x += 2) {
-  box(room, [0.025, 0.015, 28], [x, -0.035, -1.5], materials.trim);
-}
-for (let z = -14; z <= 10; z += 2) {
-  box(room, [24, 0.015, 0.025], [0, -0.03, z], materials.trim);
-}
-for (const x of [-10.8, 10.8]) {
-  for (const z of [-13, -7, -1, 5]) {
-    box(room, [0.26, 9, 0.35], [x, 4.2, z], materials.trim, true);
-    box(room, [0.36, 0.06, 0.45], [x, 8.5, z], materials.cyan);
-  }
-}
-box(room, [10, 0.035, 0.06], [0, 0.02, 8.2], materials.cyan);
-box(room, [8, 0.025, 0.04], [0, 0.03, -14.4], materials.cyan);
-
-const exhibitData = [
-  {
-    id: 'ai',
-    number: '01',
-    title: 'Intelligence artificielle',
-    short: 'IA & CONNAISSANCE',
-    period: 'SALLE 01 · 2006—2046',
-    description: 'Des premiers assistants numériques aux systèmes capables de collaborer avec chercheurs et créateurs, cette salle raconte une nouvelle manière de produire et de transmettre la connaissance.',
-    greeting: 'Ici, nous allons découvrir comment l’intelligence artificielle transforme notre quotidien.',
-    status: 'Repères historiques et projections clairement distingués.',
-    color: 0x55d6ff,
-    x: -7.2,
-  },
-  {
-    id: 'health',
-    number: '02',
-    title: 'Santé & médecine',
-    short: 'SCIENCES DU VIVANT',
-    period: 'SALLE 02 · 2006—2046',
-    description: 'Suivez l’évolution du diagnostic, des outils médicaux et de la recherche collaborative, avec une place centrale pour l’accès aux soins et l’éthique.',
-    greeting: 'Bienvenue dans la salle consacrée à la santé et à la médecine. Explorons ensemble les découvertes qui prennent soin de la vie.',
-    status: 'Récits de progrès, sans promesse médicale.',
-    color: 0x80e6d3,
-    x: -2.4,
-  },
-  {
-    id: 'space',
-    number: '03',
-    title: 'Exploration spatiale',
-    short: 'ORBITAL MUSEUM 2046',
-    period: 'SALLE 03 · 2006—2046',
-    description: 'Derrière cette porte s’ouvre l’Orbital Museum 2046 : quatre salles, des films avec « Time Freeze », un univers 3D, trois missions jouables et NOVA, guide holographique qui ne répond qu’à partir d’archives vérifiées.',
-    greeting: 'Bienvenue dans la salle de l’exploration spatiale. Entrez : l’Orbital Museum et NOVA, notre guide holographique, vous attendent.',
-    status: 'Histoire sourcée jusqu’en 2026 ; projections et futurs imaginés signalés.',
-    color: 0x9e91ff,
-    x: 2.4,
-  },
-  {
-    id: 'earth',
-    number: '04',
-    title: 'Environnement & énergie',
-    short: 'UN MONDE À PRÉSERVER',
-    period: 'SALLE 04 · 2006—2046',
-    description: 'Énergies renouvelables, observation du climat et solutions circulaires : une collection consacrée aux idées et aux choix qui façonnent notre avenir commun.',
-    greeting: 'Bienvenue dans la salle de notre planète. Découvrons les idées qui peuvent aider à préserver le vivant.',
-    status: 'Les scénarios de demain sont imaginaires.',
-    color: 0x8ee7aa,
-    x: 7.2,
-  },
-];
-
-const selectable = [];
-const exhibitGroups = new Map();
-const doorWidth = 3.6;
-const doorHeight = 6.35;
-const doorWallZ = -8.5;
-
-const doorCenters = exhibitData.map(exhibit => exhibit.x);
-let wallSegmentStart = -12;
-for (const center of doorCenters) {
-  const openingLeft = center - doorWidth / 2;
-  const segmentWidth = openingLeft - wallSegmentStart;
-  if (segmentWidth > 0) {
-    box(room, [segmentWidth, 9.4, 0.35], [wallSegmentStart + segmentWidth / 2, 4.45, doorWallZ], materials.wall);
-  }
-  box(room, [doorWidth, 9.15 - doorHeight, 0.35], [center, (9.15 + doorHeight) / 2, doorWallZ], materials.wall);
-  wallSegmentStart = center + doorWidth / 2;
-}
-const finalSegmentWidth = 12 - wallSegmentStart;
-box(room, [finalSegmentWidth, 9.4, 0.35], [wallSegmentStart + finalSegmentWidth / 2, 4.45, doorWallZ], materials.wall);
-
-for (const boundaryX of [-4.8, 0, 4.8]) {
-  box(room, [0.18, 8.2, 7.5], [boundaryX, 4.1, -12.15], materials.wall);
-  box(room, [0.24, 0.05, 7.5], [boundaryX, 8.15, -12.15], materials.cyan);
-}
-
-const guideGroups = new Map();
-const roomArtGroups = new Map();
-
-function makeGuide(exhibit) {
-  const guide = new THREE.Group();
-  guide.position.set(exhibit.x, -0.45, -11.3);
-  guide.visible = false;
-  scene.add(guide);
-
-  const skin = new THREE.MeshStandardMaterial({ color: 0xc98e6c, roughness: 0.72 });
-  const jacket = new THREE.MeshStandardMaterial({ color: 0x153453, roughness: 0.58, metalness: 0.2 });
-  const shirt = new THREE.MeshStandardMaterial({ color: 0x55d6ff, emissive: 0x123c60, emissiveIntensity: 0.35, roughness: 0.42 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x10192b, roughness: 0.8 });
-  const eye = new THREE.MeshBasicMaterial({ color: 0x07111f });
-
-  const person = new THREE.Group();
-  person.scale.setScalar(1.12);
-  guide.add(person);
-
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.55, 1.35, 20), jacket);
-  torso.position.y = 1.42;
-  person.add(torso);
-  const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.92, 0.035), shirt);
-  shirtFront.position.set(0, 1.45, 0.48);
-  person.add(shirtFront);
-
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.28, 16), skin);
-  neck.position.y = 2.2;
-  person.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 28, 24), skin);
-  head.position.set(0, 2.58, 0.02);
-  person.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48), dark);
-  hair.position.set(0, 2.76, 0.005);
-  person.add(hair);
-
-  for (const eyeX of [-0.14, 0.14]) {
-    const eyeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), eye);
-    eyeMesh.position.set(eyeX, 2.62, 0.36);
-    person.add(eyeMesh);
-  }
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), dark);
-  mouth.position.set(0, 2.43, 0.38);
-  mouth.scale.set(0.09, 0.035, 0.025);
-  person.add(mouth);
-
-  const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 14), dark);
-  leftLeg.position.set(-0.2, 0.45, 0);
-  person.add(leftLeg);
-  const rightLeg = leftLeg.clone();
-  rightLeg.position.x = 0.2;
-  person.add(rightLeg);
-
-  const leftFoot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.13, 0.42), dark);
-  leftFoot.position.set(-0.2, 0.04, 0.12);
-  person.add(leftFoot);
-  const rightFoot = leftFoot.clone();
-  rightFoot.position.x = 0.2;
-  person.add(rightFoot);
-
-  const arms = [];
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(side * 0.48, 1.92, 0);
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.82, 16), jacket);
-    sleeve.position.y = -0.36;
-    sleeve.rotation.z = side * -0.13;
-    arm.add(sleeve);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), skin);
-    hand.position.set(0, -0.82, 0.02);
-    arm.add(hand);
-    person.add(arm);
-    arms.push(arm);
-  }
-
-  const platform = new THREE.Mesh(
-    new THREE.TorusGeometry(0.72, 0.025, 10, 64),
-    new THREE.MeshBasicMaterial({ color: exhibit.color, transparent: true, opacity: 0.75 }),
-  );
-  platform.rotation.x = Math.PI / 2;
-  platform.position.set(0, 0.06, 0);
-  guide.add(platform);
-
-  // Tenue de croupier (nœud papillon + visière), visible à la Table du Bluff
-  const croupier = new THREE.Group();
-  croupier.visible = false;
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe7c46a, emissive: 0x6b4a12, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.3 });
-  for (const side of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 4), gold);
-    wing.rotation.z = side * Math.PI / 2;
-    wing.position.set(side * 0.1, 2.05, 0.42);
-    croupier.add(wing);
-  }
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), gold);
-  knot.position.set(0, 2.05, 0.44);
-  croupier.add(knot);
-  const visor = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.5, 0.5, 0.025, 32, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
-    new THREE.MeshStandardMaterial({ color: 0x2fbf71, emissive: 0x0d5c32, emissiveIntensity: 0.6, transparent: true, opacity: 0.75 }),
-  );
-  visor.position.set(0, 2.8, 0.12);
-  croupier.add(visor);
-  person.add(croupier);
-
-  const ambient = new THREE.PointLight(exhibit.color, 5, 7);
-  ambient.position.set(0, 2.2, 1.4);
-  guide.add(ambient);
-  guide.userData.croupier = croupier;
-  guide.userData.mouth = mouth;
-  guide.userData.person = person;
-  guide.userData.arms = arms;
-  guideGroups.set(exhibit.id, guide);
-  return guide;
-}
-
-function addRoomArt(exhibit) {
-  const center = new THREE.Group();
-  center.position.set(exhibit.x, 0, -14.8);
-  center.name = `room-art-${exhibit.id}`;
-  room.add(center);
-  roomArtGroups.set(exhibit.id, center);
-  const orb = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.64, 2),
-    new THREE.MeshStandardMaterial({ color: exhibit.color, emissive: exhibit.color, emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.32 }),
-  );
-  orb.position.y = 4.5;
-  center.add(orb);
-  const orbit = new THREE.Mesh(
-    new THREE.TorusGeometry(1.05, 0.025, 8, 72),
-    new THREE.MeshBasicMaterial({ color: exhibit.color, transparent: true, opacity: 0.72 }),
-  );
-  orbit.position.y = 4.5;
-  orbit.rotation.set(0.8, 0.25, 0.2);
-  center.add(orbit);
-  const glow = new THREE.PointLight(exhibit.color, 4, 6);
-  glow.position.set(0, 4.4, 1);
-  center.add(glow);
-}
-
-function addDoor(exhibit) {
-  const frame = new THREE.Group();
-  frame.position.set(exhibit.x, 0, doorWallZ + 0.06);
-  room.add(frame);
-
-  const leafWidth = doorWidth - 0.22;
-  box(frame, [0.16, doorHeight + 0.2, 0.42], [-doorWidth / 2 + 0.08, doorHeight / 2, 0.02], materials.trim, true);
-  box(frame, [0.16, doorHeight + 0.2, 0.42], [doorWidth / 2 - 0.08, doorHeight / 2, 0.02], materials.trim, true);
-  box(frame, [doorWidth, 0.18, 0.42], [0, doorHeight + 0.09, 0.02], materials.cyan, true);
-
-  const pivot = new THREE.Group();
-  pivot.position.set(-leafWidth / 2, 0, 0.16);
-  frame.add(pivot);
-
-  const doorMaterial = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(exhibit.color).multiplyScalar(0.2),
-    emissive: exhibit.color,
-    emissiveIntensity: 0.16,
-    roughness: 0.32,
-    metalness: 0.62,
-  });
-  const panel = box(pivot, [leafWidth, doorHeight, 0.18], [leafWidth / 2, doorHeight / 2, 0], doorMaterial, true);
-  panel.userData.roomId = exhibit.id;
-  selectable.push(panel);
-
-  const inset = box(pivot, [leafWidth - 0.34, doorHeight - 0.42, 0.055], [leafWidth / 2, doorHeight / 2, 0.105], materials.doorInset);
-  inset.userData.roomId = exhibit.id;
-  selectable.push(inset);
-
-  for (const x of [0.18, leafWidth - 0.18]) {
-    const rail = box(pivot, [0.035, doorHeight - 0.32, 0.035], [x, doorHeight / 2, 0.15], materials.cyan);
-    rail.userData.roomId = exhibit.id;
-    selectable.push(rail);
-  }
-  for (const y of [0.2, doorHeight - 0.2]) {
-    const rail = box(pivot, [leafWidth - 0.32, 0.035, 0.035], [leafWidth / 2, y, 0.15], materials.cyan);
-    rail.userData.roomId = exhibit.id;
-    selectable.push(rail);
-  }
-
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(leafWidth - 0.36, 0.95), makeDoorSign(exhibit));
-  sign.position.set(leafWidth / 2, 5.05, 0.16);
-  sign.userData.roomId = exhibit.id;
-  pivot.add(sign);
-  selectable.push(sign);
-
-  const handle = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0xe7d59b, emissive: 0x745a22, emissiveIntensity: 0.35, metalness: 0.78, roughness: 0.2 }),
-  );
-  handle.position.set(leafWidth - 0.38, 2.85, 0.2);
-  handle.userData.roomId = exhibit.id;
-  pivot.add(handle);
-  selectable.push(handle);
-
-  const roomNumber = box(frame, [0.09, 0.09, 0.09], [-doorWidth / 2 + 0.33, doorHeight + 0.38, 0.24], materials.cyan);
-  roomNumber.userData.roomId = exhibit.id;
-  selectable.push(roomNumber);
-
-  const doorLight = new THREE.PointLight(exhibit.color, 3.5, 7);
-  doorLight.position.set(0, doorHeight - 0.3, 1);
-  frame.add(doorLight);
-  exhibitGroups.set(exhibit.id, { frame, pivot, panel, guide: makeGuide(exhibit) });
-  addRoomArt(exhibit);
-}
-
-for (const exhibit of exhibitData) {
-  addDoor(exhibit);
-}
-
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-const clock = new THREE.Clock();
-let activeExhibit = null;
-let hovering = false;
-/** Salles intérieures (initialisées plus bas, une fois la Table du Bluff prête). */
-let interiors = null;
-
-function moveTo(position, target, duration = 1.5) {
-  gsap.killTweensOf(camera.position);
-  gsap.killTweensOf(controls.target);
-  controls.enabled = false;
-  gsap.to(camera.position, { ...position, duration, ease: 'power2.inOut' });
-  gsap.to(controls.target, {
-    x: target.x,
-    y: target.y,
-    z: target.z,
-    duration,
-    ease: 'power2.inOut',
-    onUpdate: () => controls.update(),
-    onComplete: () => { controls.enabled = true; },
-  });
-}
-
-function stopGuideSpeaking(id) {
-  const guide = guideGroups.get(id);
-  const mouth = guide?.userData.mouth;
-  if (mouth) {
-    gsap.killTweensOf(mouth.scale);
-    mouth.scale.y = 0.035;
-  }
-  if (guide) guide.userData.arms[1].rotation.z = 0;
-  guide?.userData.human?.setSpeaking(false);
-  document.getElementById('exhibit-panel').classList.remove('speaking');
-}
-
-/**
- * Fait parler le guide de la salle active (synthèse vocale + animation 3D).
- * `messages` personnalise les textes de statut affichés pendant la parole.
- */
-function guideSay(speechText, messages = {}) {
-  if (!activeExhibit) return;
-  const status = document.getElementById('exhibit-status');
-
-  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-    status.textContent = 'La synthèse vocale n’est pas disponible sur ce navigateur. Le message est affiché à l’écran.';
-    return;
-  }
-
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(speechText);
-  utterance.lang = 'fr-FR';
-  utterance.rate = 0.92;
-  utterance.pitch = 1;
-  const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
-  if (frenchVoice) utterance.voice = frenchVoice;
-
-  utterance.onstart = () => {
-    status.textContent = messages.start ?? 'Votre guide parle…';
-    interiors?.setSpeaking(true);
-    const guide = guideGroups.get(activeExhibit?.id);
-    const mouth = guide?.userData.mouth;
-    guide?.userData.human?.setSpeaking(true);
-    document.getElementById('exhibit-panel').classList.add('speaking');
-    if (mouth) {
-      gsap.to(mouth.scale, { y: 0.12, duration: 0.12, repeat: -1, yoyo: true, ease: 'sine.inOut' });
-      gsap.to(guide.userData.arms[1].rotation, { z: -2.15, duration: 0.45, ease: 'back.out(1.7)' });
-    }
-  };
-  utterance.onend = () => {
-    status.textContent = messages.end ?? 'Votre guide a terminé.';
-    interiors?.setSpeaking(false);
-    stopGuideSpeaking(activeExhibit?.id);
-  };
-  utterance.onerror = event => {
-    if (event.error !== 'canceled') {
-      status.textContent = 'Audio indisponible — le message est affiché à l’écran.';
-    }
-    interiors?.setSpeaking(false);
-    stopGuideSpeaking(activeExhibit?.id);
-  };
-
-  window.speechSynthesis.speak(utterance);
-}
-
-function speakWelcome() {
-  if (!activeExhibit) return;
-  document.getElementById('exhibit-status').textContent = 'Préparation de l’accueil audio…';
-  guideSay(
-    `Bienvenue dans la salle ${activeExhibit.number}, ${activeExhibit.title}. Je suis votre guide. ${activeExhibit.greeting}`,
-    { start: 'Votre guide vous souhaite la bienvenue…', end: 'Accueil terminé. Vous pouvez explorer la salle, ou défier le guide à la Table du Bluff.' },
-  );
-}
-
-function closeExhibit(exhibit) {
-  const group = exhibitGroups.get(exhibit.id);
-  if (!group) return;
-  gsap.to(group.pivot.rotation, { y: 0, duration: 0.65, ease: 'power2.inOut' });
-  group.guide.visible = false;
-  stopGuideSpeaking(exhibit.id);
-}
-
-function openExhibit(id) {
-  const exhibit = exhibitData.find(item => item.id === id);
-  if (!exhibit) return;
-  if (activeExhibit?.id === id) {
-    enterRoom(id);
-    return;
-  }
-  if (activeExhibit) closeExhibit(activeExhibit);
-
-  activeExhibit = exhibit;
-  const group = exhibitGroups.get(id);
-  document.getElementById('gallery-welcome').classList.add('leaving');
-  gsap.to(group.pivot.rotation, { y: -1.38, duration: 0.9, ease: 'power2.inOut' });
-  group.guide.visible = true;
-  group.guide.position.y = -0.45;
-  gsap.to(group.guide.position, { y: 0, duration: 0.65, ease: 'back.out(1.5)' });
-
-  moveTo(
-    { x: exhibit.x + 0.2, y: 3.1, z: -2.2 },
-    { x: exhibit.x, y: 3.15, z: doorWallZ - 0.2 },
-  );
-
-  document.getElementById('exhibit-period').textContent = exhibit.period;
-  document.getElementById('exhibit-title').textContent = `Bienvenue, visiteur !`;
-  document.getElementById('exhibit-description').textContent = `Bonjour ! Je suis votre guide dans la salle ${exhibit.number}, ${exhibit.title}. ${exhibit.greeting}`;
-  document.getElementById('exhibit-status').textContent = 'Ouverture de la salle…';
-  const panel = document.getElementById('exhibit-panel');
-  panel.classList.add('open');
-  panel.setAttribute('aria-hidden', 'false');
-  document.getElementById('gallery-caption').textContent = `SALLE ${exhibit.number} · ${exhibit.short}`;
-  document.querySelectorAll('.room-link').forEach(button => button.classList.toggle('active', button.dataset.room === id));
-  document.getElementById('bluff-open').innerHTML = id === 'ai'
-    ? 'S’asseoir à la Table centrale du Bluff <span aria-hidden="true">♠</span>'
-    : `Défier le guide de la salle ${exhibit.number} <span aria-hidden="true">♠</span>`;
-  document.getElementById('enter-room').innerHTML = id === 'space'
-    ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
-    : 'Entrer dans la salle <span aria-hidden="true">→</span>';
-  const reward = markRoomVisited(id);
-  if (reward) toast(`+${reward.amount} jetons Chronos · nouvelle salle découverte`);
-  speakWelcome();
-}
-
-function returnToGallery() {
-  if (activeExhibit) closeExhibit(activeExhibit);
-  window.speechSynthesis?.cancel();
-  activeExhibit = null;
-  document.getElementById('exhibit-panel').classList.remove('open');
-  document.getElementById('exhibit-panel').setAttribute('aria-hidden', 'true');
-  document.querySelectorAll('.room-link').forEach(button => button.classList.remove('active'));
-  document.getElementById('gallery-caption').textContent = 'GALERIE CENTRALE · CHOISISSEZ UNE SALLE';
-  moveTo({ x: 0, y: 2.8, z: 12.5 }, { x: 0, y: 1.5, z: -3 });
-}
-
-function animate() {
-  requestAnimationFrame(animate);
-  const elapsed = clock.getElapsedTime();
-  interiors?.update(elapsed);
-  exhibitData.forEach((exhibit, index) => {
-    const guide = guideGroups.get(exhibit.id);
-    if (guide?.visible) {
-      guide.userData.person.position.y = Math.sin(elapsed * 1.4 + index) * 0.025;
-      guide.userData.human?.update(elapsed);
-      guide.userData.followHead?.();
-    }
-    const art = roomArtGroups.get(exhibit.id);
-    art.rotation.y = elapsed * 0.18 + index * 0.6;
-  });
-  controls.update();
-  composer.render();
-}
-
-animate();
-requestAnimationFrame(() => loader.classList.add('hidden'));
-
-document.getElementById('gallery-start').addEventListener('click', () => {
-  document.getElementById('gallery-welcome').classList.add('leaving');
-});
-document.querySelectorAll('.room-link').forEach(button => button.addEventListener('click', () => {
-  bluffTable.close();
-  goToRoom(button.dataset.room);
-}));
-document.getElementById('panel-close').addEventListener('click', returnToGallery);
-document.getElementById('gallery-back').addEventListener('click', returnToGallery);
-document.getElementById('repeat-welcome').addEventListener('click', speakWelcome);
-
-// ── Casino : Table du Bluff, jetons, roulette, easter egg ──────────────
-
-const toastEl = document.getElementById('casino-toast');
-let toastTimer = 0;
-function toast(message) {
-  toastEl.textContent = message;
-  toastEl.classList.add('show');
-  sfx.chip();
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
-}
-
-function setCroupier(on) {
-  guideGroups.forEach(guide => { guide.userData.croupier.visible = on; });
-}
-
-bindBalance();
-const bluffTable = createBluffTable({
-  say: text => guideSay(text, { start: 'Le croupier parle…', end: 'À vous de jouer.' }),
-  onOpen: () => {
-    document.body.classList.add('at-table');
-    if (interiors?.isActive()) return; // l'hologramme de la salle devient le croupier
-    setCroupier(true);
-    // Cadrage plus haut : le croupier reste visible au-dessus du tapis
-    const x = activeExhibit.x;
-    moveTo({ x: x + 0.2, y: 3.4, z: -2.2 }, { x, y: 0.9, z: doorWallZ - 0.2 }, 1.1);
-  },
-  onClose: () => {
-    setCroupier(false);
-    document.body.classList.remove('at-table');
-    window.speechSynthesis?.cancel();
-    if (activeExhibit && !interiors?.isActive()) {
-      const x = activeExhibit.x;
-      moveTo({ x: x + 0.2, y: 3.1, z: -2.2 }, { x, y: 3.15, z: doorWallZ - 0.2 }, 1);
-    }
-  },
-  onRecommend: roomId => goToRoom(roomId, { enter: true }),
-});
-
-// ── Salles intérieures : zones, guide-hologramme, flèches ─────────────
-
-interiors = createInteriors({
-  scene,
-  renderer,
-  camera,
-  controls,
-  moveTo,
-  say: text => guideSay(text, { start: 'Le guide holographique parle…', end: 'Utilisez les flèches pour changer de zone.' }),
-  hideWhenInside: [room, ...guideGroups.values()],
-  onChallenge: roomId => bluffTable.open(roomId === 'ai' ? null : roomId),
-  onExit: () => {
-    // Retour instantané devant la porte (l'écran est en fondu au noir)
-    if (!activeExhibit) return;
-    const x = activeExhibit.x;
-    camera.position.set(x + 0.2, 3.1, -2.2);
-    controls.target.set(x, 3.15, doorWallZ - 0.2);
-    controls.update();
-    document.getElementById('exhibit-status').textContent = 'De retour dans la galerie. Choisissez une autre porte ou revenez dans la salle.';
-  },
-});
-
-/** Porte 03 : l'Orbital Museum 2046 est une expérience à part entière (orbital/). */
-const ORBITAL_URL = `${import.meta.env.BASE_URL}orbital/`;
-// Retour arrière depuis l'Orbital Museum (cache de navigation) : rouvrir la galerie.
-window.addEventListener('pageshow', () => document.getElementById('room-fade')?.classList.remove('on'));
-
-function enterRoom(id = activeExhibit?.id) {
-  const exhibit = exhibitData.find(item => item.id === id);
-  if (!exhibit) return;
-  bluffTable.close();
-  if (id === 'space') {
-    const fade = document.getElementById('room-fade');
-    fade?.classList.add('on');
-    setTimeout(() => { window.location.href = ORBITAL_URL; }, 650);
-    return;
-  }
-  interiors.enter(id, exhibit);
-}
-
-/** Va vers une salle depuis n'importe où (galerie ou autre salle intérieure). */
-async function goToRoom(id, { enter = false } = {}) {
-  if (interiors.isActive()) {
-    if (interiors.activeRoom() === id) return;
-    await interiors.exit({ silent: true });
-    enter = true;
-  }
-  openExhibit(id);
-  if (enter) setTimeout(() => enterRoom(id), 700);
-}
-
-document.getElementById('enter-room').addEventListener('click', () => enterRoom());
-
-/** Salle 01 (IA) = table centrale adaptative ; autres salles = table du domaine. */
-function sitAtTable() {
-  if (interiors.isActive()) {
-    const roomId = interiors.activeRoom();
-    bluffTable.open(roomId === 'ai' ? null : roomId);
-    return;
-  }
-  if (!activeExhibit) openExhibit('ai');
-  bluffTable.open(activeExhibit.id === 'ai' ? null : activeExhibit.id);
-}
-document.getElementById('bluff-open').addEventListener('click', sitAtTable);
-document.getElementById('chronos-pill').addEventListener('click', event => {
-  event.preventDefault();
-  sitAtTable();
-});
-
-/** Mode aléatoire : une roulette parcourt les salles et s'arrête sur l'une d'elles. */
-let spinning = false;
-function spinRoulette() {
-  if (spinning) return;
-  spinning = true;
-  const links = [...document.querySelectorAll('.room-link')];
-  const target = Math.floor(Math.random() * links.length);
-  const steps = links.length * 3 + target;
-  const caption = document.getElementById('gallery-caption');
-  document.getElementById('gallery-welcome').classList.add('leaving');
-  sfx.roulette(steps + 1);
-  let i = 0;
-  const tick = () => {
-    const current = links[i % links.length];
-    links.forEach(link => link.classList.toggle('active', link === current));
-    caption.textContent = `ROULETTE · SALLE ${current.textContent.trim().slice(0, 2)} ?`;
-    if (i >= steps) {
-      spinning = false;
-      toast('Rien ne va plus ! La roulette a choisi votre salle.');
-      openExhibit(current.dataset.room);
-      return;
-    }
-    i += 1;
-    setTimeout(tick, 50 + i * 12);
-  };
-  tick();
-}
-document.getElementById('roulette-start').addEventListener('click', spinRoulette);
-
-// Easter egg : taper 7-7-7 déclenche le jackpot
-let sevens = '';
-window.addEventListener('keydown', event => {
-  if (event.target instanceof HTMLInputElement) return;
-  if (!bluffTable.isOpen() && interiors.handleKey(event)) {
-    event.preventDefault();
-    return;
-  }
-  sevens = (sevens + event.key).slice(-3);
-  if (sevens !== '777') return;
-  sevens = '';
-  sfx.jackpot();
-  document.body.classList.remove('jackpot');
-  void document.body.offsetWidth;
-  document.body.classList.add('jackpot');
-  const reward = rewardOnce('jackpot-777', 77, 'Jackpot 777');
-  toast(reward ? 'JACKPOT 777 ! +77 jetons Chronos' : 'Jackpot… déjà encaissé. La maison se souvient de tout.');
-});
-
-// Liens profonds depuis l'accueil : ?room=ai|health|space|earth|random, &enter=1 (salle intérieure), &table=1
-const params = new URLSearchParams(window.location.search);
-if (params.has('debug')) window.__museum = { scene, camera, controls, renderer, guideGroups, interiors: () => interiors };
-const requestedRoom = params.get('room');
-if (requestedRoom === 'random') {
-  setTimeout(spinRoulette, 600);
-} else if (requestedRoom && exhibitData.some(exhibit => exhibit.id === requestedRoom)) {
-  setTimeout(() => {
-    openExhibit(requestedRoom);
-    if (params.get('enter') === '1') setTimeout(() => enterRoom(requestedRoom), 900);
-    else if (params.get('table') === '1') setTimeout(sitAtTable, 1200);
-  }, 400);
-}
-
-function setPointer(event) {
-  pointer.x = event.clientX / innerWidth * 2 - 1;
-  pointer.y = -(event.clientY / innerHeight) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-}
-
-canvas.addEventListener('pointermove', event => {
-  if (interiors.isActive()) return;
-  setPointer(event);
-  const hit = raycaster.intersectObjects(selectable, false).length > 0;
-  if (hit !== hovering) {
-    hovering = hit;
-    canvas.style.cursor = hovering ? 'pointer' : 'grab';
-  }
-});
-canvas.addEventListener('pointerleave', () => { hovering = false; canvas.style.cursor = 'grab'; });
-canvas.addEventListener('click', event => {
-  if (bluffTable.isOpen() || interiors.isActive()) return;
-  setPointer(event);
-  const hit = raycaster.intersectObjects(selectable, false)[0];
-  if (hit) openExhibit(hit.object.userData.roomId);
-});
-
-window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  composer.setPixelRatio(renderPixelRatio());
-  composer.setSize(innerWidth, innerHeight);
-  bloomPass.setSize(innerWidth / 2, innerHeight / 2);
-});
-import './musee.css';
-import * as THREE from 'three';
-import gsap from 'gsap';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { OrbitControls } from 'three-legacy/addons/controls/OrbitControls.js';
 import { LithaCoffeeLoader } from '@newera2046/litha-coffee-loader';
 import { observe } from './src/casino/engine.js';
 import { byId as catalogueById } from './src/casino/catalogue.js';
 import { playVoiceOver, stopVoiceOver } from './src/voiceover.js';
+import neverForget2006Image from './musee/assets/never-forget-2006.jpg';
+import neverForget2026Image from './musee/assets/never-forget-2026.jpg';
+import neverForget2030Image from './musee/assets/never-forget-2030.jpg';
+import neverForget2040Image from './musee/assets/never-forget-2040.jpg';
+import neverForget2046Image from './musee/assets/never-forget-2046.jpg';
+
+const ORBITAL_URL = `${import.meta.env.BASE_URL}orbital/`;
 
 /* The gallery feeds the museum-wide recommender behind « la roue des
    mémoires » (défi Casino): opening a room, reading an exhibit and finishing a
@@ -976,11 +156,11 @@ const exhibitData = [
     id: 'health',
     number: '02',
     title: 'Santé & médecine',
-    short: 'SCIENCES DU VIVANT',
+    short: 'NEVER FORGET',
     period: 'SALLE 02 · 2006—2046',
-    description: 'Suivez l’évolution du diagnostic, des outils médicaux et de la recherche collaborative, avec une place centrale pour l’accès aux soins et l’éthique.',
-    greeting: 'De 2046, je garde surtout ceci : on avait appris à soigner plus tôt, et plus largement. Les détails s’effacent déjà. Aidez-moi à les exposer avant qu’ils ne disparaissent.',
-    status: 'Récits de progrès, sans promesse médicale.',
+    description: 'Un récit fictif suit Emma et sa famille face à la maladie d’Alzheimer, du diagnostic aux projections de soins, sans promesse médicale.',
+    greeting: 'Dans ce récit fictif, nous suivons Emma, sa famille et les évolutions possibles de l’accompagnement. Les étapes après 2026 sont des projections, jamais des promesses médicales.',
+    status: 'Récit fictif; les étapes après 2026 sont prospectives.',
     color: 0x80e6d3,
     x: -2.4,
   },
@@ -988,11 +168,11 @@ const exhibitData = [
     id: 'space',
     number: '03',
     title: 'Exploration spatiale',
-    short: 'AU-DELÀ DE LA TERRE',
-    period: 'SALLE 03 · 1957—2046',
-    description: 'Satellites, sondes et missions habitées ouvrent une fenêtre sur notre univers. Des jalons documentés côtoient ici des visions futures signalées comme telles.',
-    greeting: 'Bienvenue dans la salle de l’exploration spatiale. Préparez-vous à voyager au-delà de notre planète.',
-    status: 'Les étapes après 2026 sont prospectives.',
+    short: 'ORBITAL MUSEUM 2046',
+    period: 'SALLE 03 · 2006—2046',
+    description: 'Derrière cette porte s’ouvre l’Orbital Museum 2046 : un univers 3D à explorer, des missions spatiales, une frise du temps et NOVA, guide de la visite.',
+    greeting: 'Bienvenue dans la salle de l’exploration spatiale. Entrez : l’Orbital Museum et NOVA, notre guide, vous attendent.',
+    status: 'Les repères historiques et les projections sont distingués.',
     color: 0x9e91ff,
     x: 2.4,
   },
@@ -1622,73 +802,68 @@ const aiExhibitData = [
 
 const healthExhibitData = [
   {
-    id: 'genome',
-    date: '2003 · LIRE LE VIVANT',
-    title: 'Le génome humain séquencé',
-    description: 'Le Projet génome humain annonce en 2003 une séquence de référence de notre ADN, après treize ans de travail international. Lire le génome ne dit pas tout d’une personne, mais donne enfin une carte commune au reste de la recherche.',
-    status: 'history',
+    id: 'emma-2006',
+    date: '2006 · LES PREMIERS SIGNES',
+    title: 'Un rendez-vous oublié',
+    description: 'Emma, personnage fictif, a cinquante-cinq ans. Elle oublie parfois un rendez-vous ou le nom d’une connaissance; ses proches pensent d’abord à la fatigue. Le récit situe son parcours à une époque où le diagnostic précoce est difficile et les possibilités d’accompagnement limitées.',
+    screenSummary: 'Emma, personnage fictif, oublie parfois un rendez-vous ou un nom. Sa famille pense d’abord à la fatigue; le diagnostic précoce reste difficile.',
+    image: neverForget2006Image,
+    imageAlt: 'Emma feuillette un album photo avec sa famille.',
+    status: 'scenario',
     accent: 0x8fe3d2,
     z: 2,
     side: -1,
   },
   {
-    id: 'hpv',
-    date: '2006 · PRÉVENIR, PAS SEULEMENT SOIGNER',
-    title: 'Un vaccin contre des cancers',
-    description: 'En 2006, les premiers vaccins contre les papillomavirus humains sont autorisés. Pour la première fois, une vaccination large vise à prévenir des cancers, et non à combattre une infection après son apparition.',
-    status: 'history',
+    id: 'emma-2026',
+    date: '2026 · LE DIAGNOSTIC',
+    title: 'Comprendre les changements',
+    description: 'À soixante-quinze ans, les oublis d’Emma deviennent plus fréquents. Elle perd ses repères dans des lieux familiers et cherche ses mots. Ses enfants l’accompagnent chez un neurologue; après plusieurs examens, le diagnostic bouleverse la famille, mais lui permet de mieux comprendre la situation et d’organiser son accompagnement.',
+    screenSummary: 'À soixante-quinze ans, Emma perd ses repères et cherche ses mots. Après plusieurs examens, un neurologue pose un diagnostic.',
+    image: neverForget2026Image,
+    imageAlt: 'Emma est accompagnée par sa famille lors d’un rendez-vous médical.',
+    status: 'scenario',
     accent: 0x7fd3ef,
     z: -5,
     side: 1,
   },
   {
-    id: 'crispr',
-    date: '2012 · CORRIGER UNE LETTRE',
-    title: 'CRISPR-Cas9, des ciseaux programmables',
-    description: 'Emmanuelle Charpentier, Jennifer Doudna et leurs équipes montrent en 2012 que le système CRISPR-Cas9 peut être programmé pour couper l’ADN à un endroit choisi. L’outil, récompensé par le Nobel de chimie en 2020, rend l’édition du génome accessible à des milliers de laboratoires.',
-    status: 'history',
+    id: 'emma-2030',
+    date: '2030 · LE SUIVI INTELLIGENT',
+    title: 'La technologie en soutien',
+    description: 'Dans cette projection fictive, Emma a soixante-dix-neuf ans. Un objet connecté l’aide à garder des habitudes; une intelligence artificielle analyse les données qu’elle autorise et signale des changements à l’équipe soignante. L’outil assiste les professionnels sans remplacer leur jugement ni la relation humaine.',
+    screenSummary: 'Un objet connecté et une intelligence artificielle pourraient aider l’équipe soignante à suivre Emma, sans remplacer les professionnels.',
+    image: neverForget2030Image,
+    imageAlt: 'Emma échange avec une professionnelle de santé qui consulte un écran de suivi.',
+    status: 'future',
     accent: 0xa8cdff,
     z: -12,
     side: -1,
   },
   {
-    id: 'covid-vaccines',
-    date: '2020 · UNE RÉPONSE MONDIALE',
-    title: 'Les premiers vaccins contre la COVID-19',
-    description: 'Fin 2020, des vaccins contre la COVID-19 reçoivent leurs premières autorisations après une mobilisation scientifique et industrielle sans précédent. La technologie à ARN messager, étudiée depuis des décennies, trouve là son premier déploiement à grande échelle.',
-    status: 'history',
+    id: 'emma-2040',
+    date: '2040 · MIEUX ACCOMPAGNER',
+    title: 'Des soins plus personnalisés',
+    description: 'Dans ce scénario imaginé, Emma a quatre-vingt-neuf ans. Des approches de recherche et de réadaptation pourraient s’adapter à chaque personne. Un suivi coordonné chercherait à préserver son autonomie et sa qualité de vie, sans promesse de guérison.',
+    screenSummary: 'Des approches de recherche et de réadaptation pourraient s’adapter à Emma et soutenir son autonomie et sa qualité de vie.',
+    image: neverForget2040Image,
+    imageAlt: 'Emma partage un moment avec sa petite-fille dans un jardin.',
+    status: 'future',
     accent: 0xf0c07a,
     z: -19,
     side: 1,
   },
   {
-    id: 'alphafold',
-    date: '2021 · PRÉDIRE UNE FORME',
-    title: 'La forme des protéines, prédite',
-    description: 'AlphaFold prédit la structure en trois dimensions de protéines à partir de leur séquence, et les résultats sont publiés en accès ouvert. Cette salle rejoint ici la salle 01 : c’est une avancée de l’intelligence artificielle devenue un outil de biologie.',
-    status: 'history',
+    id: 'emma-2046',
+    date: '2046 · NE JAMAIS OUBLIER',
+    title: 'Les liens restent',
+    description: 'Dans ce futur imaginaire, Emma a quatre-vingt-quinze ans. La maladie n’aurait pas disparu, mais davantage de solutions pourraient soutenir la vie quotidienne. Avec sa petite-fille, elle regarde un album photo : « Je ne me souviens peut-être pas de tout, mais je me souviens que j’étais heureuse. » Le musée conclut : « L’avenir de la médecine ne consiste pas seulement à prolonger la vie, mais aussi à préserver les souvenirs et les liens qui nous rendent humains. »',
+    screenSummary: 'La maladie n’aurait pas disparu. Avec sa petite-fille, Emma regarde un album : « Je ne me souviens peut-être pas de tout, mais je me souviens que j’étais heureuse. »',
+    image: neverForget2046Image,
+    imageAlt: 'Emma sourit auprès de sa famille et d’un robot d’assistance.',
+    status: 'future',
     accent: 0x9be7a8,
     z: -26,
-    side: -1,
-  },
-  {
-    id: 'crispr-therapy',
-    date: '2023 · DE L’OUTIL AU TRAITEMENT',
-    title: 'Une première thérapie fondée sur CRISPR',
-    description: 'En 2023, une thérapie utilisant l’édition du génome est autorisée pour la drépanocytose et la bêta-thalassémie, d’abord au Royaume-Uni puis aux États-Unis. Onze ans séparent la découverte de l’outil de son premier usage autorisé auprès de patients.',
-    status: 'history',
-    accent: 0xe7a6d8,
-    z: -33,
-    side: 1,
-  },
-  {
-    id: 'prevention-2046',
-    date: '2030—2046 · UNE SALLE QUI S’ÉCRIT ENCORE',
-    title: 'Et si l’on prévenait plus tôt ?',
-    description: 'Ce repère est imaginaire. Dans le futur que nous avons aperçu, la prévention arrivait plus tôt et touchait plus de monde, parce que l’accès aux soins avait progressé en même temps que les outils. Rien ici n’est une promesse médicale : c’est une direction que des choix collectifs pourraient rendre possible.',
-    status: 'future',
-    accent: 0xb0a7ff,
-    z: -40,
     side: -1,
   },
 ];
@@ -1725,7 +900,9 @@ function createTourRoom(config) {
 }
 
 function statusBadge(status) {
-  return status === 'future' ? 'PROSPECTIVE' : 'ARCHIVE';
+  if (status === 'future') return 'PROSPECTIVE';
+  if (status === 'scenario') return 'RÉCIT FICTIF';
+  return 'ARCHIVE';
 }
 
 function makeTourExhibitScreen(exhibit, ctx) {
@@ -1761,35 +938,36 @@ function makeTourExhibitScreen(exhibit, ctx) {
   context.font = '600 22px Arial';
   context.fillText(exhibit.date, 40, 164);
   context.fillStyle = '#f2f6fc';
-  context.font = '600 56px Arial';
+  context.font = '600 50px Arial';
+  const textWidth = exhibit.image ? 640 : 900;
   const words = exhibit.title.split(' ');
   let line = '';
   let lineY = 250;
   for (const word of words) {
     const candidate = line ? `${line} ${word}` : word;
-    if (context.measureText(candidate).width > 900 && line) {
+    if (context.measureText(candidate).width > textWidth && line) {
       context.fillText(line, 40, lineY);
       line = word;
-      lineY += 70;
+      lineY += 64;
     } else {
       line = candidate;
     }
   }
   if (line) context.fillText(line, 40, lineY);
   context.fillStyle = '#aebed0';
-  context.font = '500 29px Arial';
-  const summary = exhibit.description.length > 95
+  context.font = '500 25px Arial';
+  const summary = exhibit.screenSummary ?? (exhibit.description.length > 95
     ? `${exhibit.description.slice(0, 92).trimEnd()}…`
-    : exhibit.description;
+    : exhibit.description);
   const summaryWords = summary.split(' ');
   line = '';
-  lineY += 77;
+  lineY += 65;
   for (const word of summaryWords) {
     const candidate = line ? `${line} ${word}` : word;
-    if (context.measureText(candidate).width > 900 && line) {
+    if (context.measureText(candidate).width > textWidth && line) {
       context.fillText(line, 40, lineY);
       line = word;
-      lineY += 43;
+      lineY += 38;
     } else {
       line = candidate;
     }
@@ -1800,6 +978,30 @@ function makeTourExhibitScreen(exhibit, ctx) {
   context.fillText('APPROCHEZ-VOUS · TOUCHEZ POUR EXPLORER', 40, 578);
   const texture = new THREE.CanvasTexture(screenCanvas);
   texture.encoding = THREE.sRGBEncoding;
+  if (exhibit.image) {
+    const image = new Image();
+    image.onload = () => {
+      const frame = { x: 724, y: 132, width: 260, height: 430 };
+      const scale = Math.min(frame.width / image.width, frame.height / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      context.fillStyle = '#091720';
+      context.fillRect(frame.x, frame.y, frame.width, frame.height);
+      context.drawImage(
+        image,
+        frame.x + (frame.width - width) / 2,
+        frame.y + (frame.height - height) / 2,
+        width,
+        height,
+      );
+      context.strokeStyle = `${color}aa`;
+      context.lineWidth = 2;
+      context.strokeRect(frame.x, frame.y, frame.width, frame.height);
+      texture.needsUpdate = true;
+    };
+    image.onerror = () => console.error(`Impossible de charger l’illustration ${exhibit.image}`);
+    image.src = exhibit.image;
+  }
   return new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
 }
 
@@ -1855,6 +1057,54 @@ function addAiNetworkSculpture(ctx) {
   sculpture.add(glow);
   sculpture.userData.baseY = sculpture.position.y;
   ctx.animatedArtifacts.push(sculpture);
+}
+
+function makeBrainGeometry() {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.43);
+  shape.bezierCurveTo(-0.12, 0.58, -0.34, 0.55, -0.4, 0.4);
+  shape.bezierCurveTo(-0.58, 0.37, -0.61, 0.18, -0.49, 0.09);
+  shape.bezierCurveTo(-0.68, -0.05, -0.59, -0.29, -0.4, -0.3);
+  shape.bezierCurveTo(-0.36, -0.49, -0.14, -0.53, 0, -0.39);
+  shape.bezierCurveTo(0.14, -0.53, 0.36, -0.49, 0.4, -0.3);
+  shape.bezierCurveTo(0.59, -0.29, 0.68, -0.05, 0.49, 0.09);
+  shape.bezierCurveTo(0.61, 0.18, 0.58, 0.37, 0.4, 0.4);
+  shape.bezierCurveTo(0.34, 0.55, 0.12, 0.58, 0, 0.43);
+  shape.closePath();
+
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    bevelEnabled: true,
+    bevelSegments: 3,
+    bevelSize: 0.035,
+    bevelThickness: 0.035,
+    curveSegments: 12,
+    depth: 0.18,
+    steps: 1,
+  });
+  geometry.center();
+  return geometry;
+}
+
+function makeBrainArtifact(exhibit, material) {
+  const brain = new THREE.Group();
+  brain.add(new THREE.Mesh(makeBrainGeometry(), material));
+  const foldMaterial = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(exhibit.accent).multiplyScalar(0.42),
+  });
+  const folds = [
+    [[0, 0.34, 0.13], [0, 0.16, 0.13], [0, -0.04, 0.13], [0, -0.27, 0.13]],
+    [[-0.39, 0.27, 0.13], [-0.24, 0.32, 0.13], [-0.14, 0.22, 0.13], [-0.22, 0.11, 0.13]],
+    [[-0.44, -0.04, 0.13], [-0.28, 0.04, 0.13], [-0.16, -0.08, 0.13], [-0.28, -0.2, 0.13]],
+    [[0.39, 0.27, 0.13], [0.24, 0.32, 0.13], [0.14, 0.22, 0.13], [0.22, 0.11, 0.13]],
+    [[0.44, -0.04, 0.13], [0.28, 0.04, 0.13], [0.16, -0.08, 0.13], [0.28, -0.2, 0.13]],
+  ];
+  for (const points of folds) {
+    const curve = new THREE.CatmullRomCurve3(
+      points.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    );
+    brain.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.012, 6, false), foldMaterial));
+  }
+  return brain;
 }
 
 /* Salle 02's signature piece: a double helix. Same role as the AI room's
@@ -2139,7 +1389,10 @@ function buildTourGallery(ctx) {
     box(gallery, [1.3, 0.035, 1.18], [plinthX, 0.97, exhibit.z], accent);
     const artifact = new THREE.Group();
     artifact.position.set(plinthX, 1.13, exhibit.z);
-    artifact.add(new THREE.Mesh(ctx.artifactGeometry(exhibit), accent));
+    const artifactModel = ctx.buildArtifact
+      ? ctx.buildArtifact(exhibit, accent)
+      : new THREE.Mesh(ctx.artifactGeometry(exhibit), accent);
+    artifact.add(artifactModel);
     const halo = new THREE.Mesh(
       new THREE.TorusGeometry(0.72, 0.018, 8, 52),
       new THREE.MeshBasicMaterial({ color: exhibit.accent, transparent: true, opacity: 0.6 }),
@@ -2228,10 +1481,10 @@ const healthTourRoom = createTourRoom({
   roomId: 'health',
   exhibits: healthExhibitData,
   guideName: 'Alex',
-  caption: 'SALLE 02 · GRANDE GALERIE DES SCIENCES DU VIVANT',
-  headingKicker: 'BILLET VALIDÉ · SALLE 02',
-  headingTitle: 'Galerie <em>santé &amp; médecine</em>',
-  screenHeader: 'ARCHIVES DU VIVANT',
+  caption: 'NEVER FORGET · PARCOURS D’EMMA, 2006—2046',
+  headingKicker: 'RÉCIT FICTIF · 2006—2046 · ALZHEIMER',
+  headingTitle: 'NEVER FORGET',
+  screenHeader: 'MUSÉE DE LA MÉMOIRE',
   screenGradient: [[0, '#10303a'], [0.55, '#091f28'], [1, '#06161d']],
   background: 0x06161f,
   fogColor: 0x06161f,
@@ -2241,24 +1494,10 @@ const healthTourRoom = createTourRoom({
   lightTone: { sky: 0xd2fff4, ground: 0x0b2024, ceiling: 0x80e6d3, entrance: 0x6fd0e8 },
   hologramColor: 0xa6f4e2,
   buildSignature: addDnaSculpture,
-  entryDialogue: 'Guide : Votre billet est prêt. Vous entrez dans la grande galerie des sciences du vivant.',
-  entrySpeech: 'Paiement de démonstration validé. Votre billet est prêt. Suivez-moi dans la grande galerie des sciences du vivant.',
-  exitDialogue: 'Guide : Votre billet est validé. La galerie des sciences du vivant vous attend.',
-  artifactGeometry: exhibit => (
-    exhibit.id === 'genome'
-      ? new THREE.TorusKnotGeometry(0.34, 0.1, 96, 12, 2, 3)
-      : exhibit.id === 'hpv'
-        ? new THREE.IcosahedronGeometry(0.5, 1)
-        : exhibit.id === 'crispr'
-          ? new THREE.TorusGeometry(0.42, 0.11, 10, 48)
-          : exhibit.id === 'covid-vaccines'
-            ? new THREE.ConeGeometry(0.3, 0.95, 18)
-            : exhibit.id === 'alphafold'
-              ? new THREE.DodecahedronGeometry(0.47, 0)
-              : exhibit.id === 'crispr-therapy'
-                ? new THREE.OctahedronGeometry(0.5, 1)
-                : new THREE.SphereGeometry(0.44, 24, 18)
-  ),
+  entryDialogue: 'Guide : Votre billet est prêt. La visite NEVER FORGET vous attend.',
+  entrySpeech: 'Paiement de démonstration validé. Bienvenue dans NEVER FORGET, un récit fictif sur la mémoire, les soins et les liens humains.',
+  exitDialogue: 'Guide : Merci d’avoir suivi l’histoire d’Emma. Les souvenirs et les liens humains restent précieux.',
+  buildArtifact: (exhibit, material) => makeBrainArtifact(exhibit, material),
 });
 
 function addDoor(exhibit) {
@@ -2665,8 +1904,8 @@ function loadGuideModelOnce() {
   if (guideModelPromise) return guideModelPromise;
   guideModelPromise = (async () => {
     const [{ GLTFLoader }, { clone: cloneSkinnedModel }] = await Promise.all([
-      import('three/addons/loaders/GLTFLoader.js'),
-      import('three/addons/utils/SkeletonUtils.js'),
+      import('three-legacy/addons/loaders/GLTFLoader.js'),
+      import('three-legacy/addons/utils/SkeletonUtils.js'),
     ]);
     const gltf = await new Promise((resolve, reject) => {
       new GLTFLoader().load(`${import.meta.env.BASE_URL}models/Thanh.glb`, resolve, undefined, reject);
@@ -2695,8 +1934,8 @@ function loadCashierGuideModelOnce() {
   if (cashierGuideModelPromise) return cashierGuideModelPromise;
   cashierGuideModelPromise = (async () => {
     const [{ GLTFLoader }, { clone: cloneSkinnedModel }] = await Promise.all([
-      import('three/addons/loaders/GLTFLoader.js'),
-      import('three/addons/utils/SkeletonUtils.js'),
+      import('three-legacy/addons/loaders/GLTFLoader.js'),
+      import('three-legacy/addons/utils/SkeletonUtils.js'),
     ]);
     const gltf = await new Promise((resolve, reject) => {
       new GLTFLoader().load(`${import.meta.env.BASE_URL}models/woman-casual.glb`, resolve, undefined, reject);
@@ -3036,15 +2275,20 @@ function updateTicketUI() {
   const paymentStatus = document.getElementById('payment-status');
   const confirmation = document.getElementById('ticket-confirmation');
   const exhibitPaid = isActiveExhibitPaid();
-  payButton.disabled = exhibitPaid || paymentTimeout !== null;
+  const isOrbitalDoor = activeExhibit?.id === 'space';
+  payButton.disabled = (exhibitPaid && !isOrbitalDoor) || paymentTimeout !== null;
   payButton.innerHTML = exhibitPaid
-    ? 'Billet validé <strong>100 €</strong> <span>SIMULATION</span>'
+    ? isOrbitalDoor
+      ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
+      : 'Billet validé <strong>100 €</strong> <span>SIMULATION</span>'
     : paymentTimeout !== null
       ? 'Validation en cours… <strong>100 €</strong> <span>SIMULATION</span>'
       : 'Payer <strong>100 €</strong> <span>SIMULATION</span>';
   confirmation.hidden = !exhibitPaid;
   paymentStatus.textContent = exhibitPaid
-    ? 'Billet visiteur validé. Aucun débit bancaire réel n’a été effectué.'
+    ? isOrbitalDoor
+      ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans l’Orbital Museum.'
+      : 'Billet visiteur validé. Aucun débit bancaire réel n’a été effectué.'
     : paymentTimeout !== null
       ? 'Terminal de démonstration en cours de validation…'
       : 'Touchez l’écran de caisse 3D ou le bouton pour simuler le paiement.';
@@ -3062,8 +2306,33 @@ function updateTicketUI() {
   });
 }
 
+function enterOrbitalMuseum() {
+  if (activeExhibit?.id !== 'space' || !paidExhibits.has('space')) return;
+  stopVoiceRecognition();
+  stopGuideSpeaking('space');
+  const fade = document.getElementById('room-fade');
+  fade?.classList.add('on');
+  if (galleryEntryTimeout !== null) window.clearTimeout(galleryEntryTimeout);
+  galleryEntryTimeout = window.setTimeout(() => {
+    galleryEntryTimeout = null;
+    if (activeExhibit?.id === 'space' && paidExhibits.has('space')) {
+      window.location.href = ORBITAL_URL;
+    } else {
+      fade?.classList.remove('on');
+    }
+  }, 650);
+}
+
+window.addEventListener('pageshow', () => {
+  document.getElementById('room-fade')?.classList.remove('on');
+});
+
 function startPayment() {
-  if (!activeExhibit || isActiveExhibitPaid() || paymentTimeout !== null) return;
+  if (!activeExhibit || paymentTimeout !== null) return;
+  if (isActiveExhibitPaid()) {
+    if (activeExhibit.id === 'space') enterOrbitalMuseum();
+    return;
+  }
   const purchasedExhibit = activeExhibit;
   const checkoutDialogue = document.getElementById('checkout-dialogue');
   document.getElementById('payment-status').textContent = 'Terminal de démonstration en cours de validation…';
@@ -3078,6 +2347,14 @@ function startPayment() {
     }
     updateTicketUI();
     const tour = tourRooms.get(purchasedExhibit.id);
+    if (purchasedExhibit.id === 'space') {
+      checkoutDialogue.textContent = 'Guide : Billet validé. Le passage vers l’Orbital Museum s’ouvre…';
+      speakGuide(
+        'Paiement de démonstration validé. Votre billet pour le musée est prêt. Entrons dans l’Orbital Museum.',
+        enterOrbitalMuseum,
+      );
+      return;
+    }
     checkoutDialogue.textContent = tour
       ? tour.entryDialogue
       : 'Guide : Votre billet est prêt. Bienvenue dans cette salle du musée !';
@@ -3147,8 +2424,8 @@ function speakTourExhibit(ctx) {
   const guide = ctx.guide;
   const status = document.getElementById('tour-guide-status');
   const lead = exhibit.status === 'future'
-    ? `Je m'appelle ${ctx.guideName}. Ce repère est imaginaire, je vous le raconte comme un futur possible.`
-    : `Bonjour, je m'appelle ${ctx.guideName}. Voici ce que cette œuvre raconte.`;
+    ? `Je m'appelle ${ctx.guideName}. Ce repère est une projection fictive, racontée comme un futur possible.`
+    : `Bonjour, je m'appelle ${ctx.guideName}. Emma et son histoire sont fictives.`;
   const message = `${lead} ${exhibit.description}`;
 
   if (ctx.guideModelState === 'loading') {
@@ -3252,6 +2529,16 @@ function presentTourExhibit(ctx, index) {
   document.getElementById('tour-card-guide').textContent = `GUIDE HUMAIN · ${ctx.guideName}`;
   document.getElementById('tour-card-title').textContent = exhibit.title;
   document.getElementById('tour-card-description').textContent = exhibit.description;
+  const storyImage = document.getElementById('tour-card-image');
+  storyImage.hidden = !exhibit.image;
+  document.getElementById('tour-card-story').classList.toggle('has-image', Boolean(exhibit.image));
+  if (exhibit.image) {
+    storyImage.src = exhibit.image;
+    storyImage.alt = exhibit.imageAlt;
+  } else {
+    storyImage.removeAttribute('src');
+    storyImage.alt = '';
+  }
   document.getElementById('tour-exhibit-card').hidden = false;
   document.body.classList.toggle('tour-guide-left', exhibit.side === 1);
   document.getElementById('gallery-caption').textContent =
@@ -3456,6 +2743,7 @@ function returnToGallery() {
   if (activeExhibit) closeExhibit(activeExhibit);
   stopVoiceRecognition();
   stopVoiceOver();
+  document.getElementById('room-fade')?.classList.remove('on');
   activeExhibit = null;
   document.getElementById('exhibit-panel').classList.remove('open');
   document.getElementById('exhibit-panel').setAttribute('aria-hidden', 'true');

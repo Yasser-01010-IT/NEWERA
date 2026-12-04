@@ -17,7 +17,7 @@ import { Timeline } from './Timeline';
 import { FilmOverlay } from './FilmOverlay';
 import { asset } from '../lib/asset';
 
-const MUSEUM_URL = asset('musee/?room=space');
+const MUSEUM_URL = asset('musee/?salle=space');
 
 function Icon({ name }: { name: 'voice' | 'mute' | 'settings' | 'list' | 'recenter' | 'help' | 'back' | 'play' | 'pause' | 'film' }) {
   const paths: Record<string, React.ReactElement> = {

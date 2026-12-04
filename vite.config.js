@@ -1,22 +1,4 @@
 import { resolve } from 'node:path';
-
-export default {
-  base: process.env.VERCEL ? '/' : '/3d-portfolio/',
-  // JSX/TSX de l'univers 3D de l'Orbital Museum (React Three Fiber)
-  esbuild: { jsx: 'automatic' },
-  build: {
-    outDir: 'build',
-    rollupOptions: {
-      input: {
-        main: resolve(process.cwd(), 'index.html'),
-        museum: resolve(process.cwd(), 'musee/index.html'),
-        orbital: resolve(process.cwd(), 'orbital/index.html'),
-        notFound: resolve(process.cwd(), '404.html')
-      }
-    }
-  }
-};
-import { resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import { handleVoiceRequest } from './api/voice.js';
 
@@ -53,12 +35,24 @@ function localVoiceApi(env) {
   };
 }
 
+function legacyThreeImports() {
+  return {
+    name: 'newera-legacy-three-imports',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source !== 'three' || !importer?.includes('/node_modules/three-legacy/')) return null;
+      return this.resolve('three-legacy', importer, { skipSelf: true });
+    }
+  };
+}
+
 export default ({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
   const base = process.env.VERCEL ? '/' : '/3d-portfolio/';
   return {
     base,
-    plugins: [rewriteMetaAssets(base), localVoiceApi(env)],
+    esbuild: { jsx: 'automatic' },
+    plugins: [legacyThreeImports(), rewriteMetaAssets(base), localVoiceApi(env)],
     build: {
       outDir: 'build',
       rollupOptions: {
@@ -66,6 +60,7 @@ export default ({ mode }) => {
           main: resolve(process.cwd(), 'index.html'),
           museum: resolve(process.cwd(), 'musee/index.html'),
           collection: resolve(process.cwd(), 'collection/index.html'),
+          orbital: resolve(process.cwd(), 'orbital/index.html'),
           notFound: resolve(process.cwd(), '404.html')
         },
         output: {
@@ -76,7 +71,8 @@ export default ({ mode }) => {
              the 6.5 KB Litha package weighed 534 KB. Name the vendor chunk
              explicitly so the output says what it actually contains. */
           manualChunks(id) {
-            if (id.includes('node_modules/three')) return 'three';
+            if (id.includes('/node_modules/three-legacy/')) return 'three-legacy';
+            if (id.includes('/node_modules/three/')) return 'three';
             return undefined;
           }
         }
