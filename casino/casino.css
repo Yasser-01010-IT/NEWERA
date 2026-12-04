@@ -1,0 +1,299 @@
+/* ── Casino NEW ERA : jetons, table du Bluff, roulette, jackpot ───────── */
+
+:root {
+  --felt: #0d3b2e;
+  --felt-deep: #072219;
+  --gold: #e7c46a;
+  --win: #8ee7aa;
+  --lose: #ff8b8b;
+}
+
+/* Compteur de jetons Chronos (accueil + musée) */
+.chronos-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(231, 196, 106, 0.45);
+  border-radius: 999px;
+  background: rgba(231, 196, 106, 0.08);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  pointer-events: auto;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s;
+}
+a.chronos-pill:hover { background: rgba(231, 196, 106, 0.2); border-color: var(--gold); }
+.chronos-coin { color: var(--gold); font-size: 14px; text-shadow: 0 0 10px rgba(231, 196, 106, 0.6); }
+.chronos-pill.gain { animation: pill-gain 0.7s ease; }
+.chronos-pill.loss { animation: pill-loss 0.5s ease; }
+@keyframes pill-gain { 40% { transform: scale(1.12); box-shadow: 0 0 22px rgba(142, 231, 170, 0.55); } }
+@keyframes pill-loss { 25%, 75% { transform: translateX(-3px); } 50% { transform: translateX(3px); border-color: var(--lose); } }
+
+.gallery-header .chronos-pill { margin-right: 18px; }
+.museum-header .chronos-pill { margin-right: 12px; }
+
+/* Accès à la table depuis l'AI Historian de l'accueil */
+.bluff-cta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(231, 196, 106, 0.45);
+  background: linear-gradient(90deg, rgba(13, 59, 46, 0.85), rgba(13, 59, 46, 0.25));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.2s;
+}
+.bluff-cta span { color: var(--gold); font-size: 16px; }
+.bluff-cta small { margin-left: auto; color: #a9c4b8; font-size: 9px; font-weight: 400; }
+.bluff-cta:hover { border-color: var(--gold); transform: translateY(-2px); }
+.roulette-link { text-decoration: none; }
+
+/* Notification */
+.casino-toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  top: 98px;
+  max-width: min(460px, 90vw);
+  padding: 12px 18px;
+  border: 1px solid rgba(231, 196, 106, 0.5);
+  background: rgba(8, 15, 37, 0.92);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transform: translate(-50%, -10px);
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: none;
+}
+.casino-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Boutons d'entrée dans le musée */
+.gallery-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.roulette-start { border-color: rgba(231, 196, 106, 0.55); }
+.roulette-start span { color: var(--gold); }
+.roulette-start:hover { background: var(--gold); }
+.bluff-open {
+  pointer-events: auto;
+  width: 100%;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 0 13px;
+  border: 1px solid var(--gold);
+  background: linear-gradient(90deg, rgba(13, 59, 46, 0.9), rgba(13, 59, 46, 0.4));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.bluff-open span { float: right; color: var(--gold); font-size: 15px; }
+.bluff-open:hover { background: var(--gold); color: #081025; }
+.bluff-open:hover span { color: #081025; }
+
+/* Pendant la partie, on libère la scène */
+body.at-table .exhibit-panel,
+body.at-table .gallery-caption,
+body.at-table .gallery-controls,
+body.at-table .gallery-home { opacity: 0; visibility: hidden; pointer-events: none; }
+
+/* ── Table du Bluff (bottom sheet sous le croupier 3D) ─────────────────── */
+.bluff-table {
+  position: fixed;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: min(56vh, 560px);
+  overflow-y: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(40px);
+  transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s;
+}
+.bluff-table.open { opacity: 1; visibility: visible; transform: none; }
+.bluff-felt {
+  position: relative;
+  padding: 22px 4.5% 18px;
+  border-top: 1px solid rgba(231, 196, 106, 0.5);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(142, 231, 170, 0.12), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, rgba(13, 59, 46, 0.94), rgba(7, 34, 25, 0.97));
+  backdrop-filter: blur(16px);
+  box-shadow: 0 -30px 60px rgba(0, 0, 0, 0.35);
+}
+.bluff-felt::before {
+  content: "";
+  position: absolute;
+  inset: 8px 1.5% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(231, 196, 106, 0.6), transparent);
+}
+.bluff-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.bluff-head .gallery-kicker { margin-bottom: 8px; color: var(--gold); }
+.bluff-head h2 { margin: 0; font-family: 'Syne', sans-serif; font-size: clamp(24px, 2.6vw, 34px); font-weight: 600; letter-spacing: -0.03em; }
+.bluff-head h2 em { color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, 0.8); font-style: normal; }
+.bluff-head-tools { display: flex; align-items: center; gap: 10px; }
+.bluff-close { position: static; }
+
+.bluff-layout { display: grid; grid-template-columns: minmax(200px, 0.9fr) minmax(300px, 1.3fr) minmax(250px, 1fr); gap: clamp(16px, 2.5vw, 36px); align-items: start; }
+.bluff-label { margin: 0 0 10px; color: var(--gold); font-size: 8px; font-weight: 600; letter-spacing: 0.22em; }
+
+.bluff-tool {
+  pointer-events: auto;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #cfe0d8;
+  font-size: 10px;
+  cursor: pointer;
+}
+.bluff-tool:hover:not(:disabled) { border-color: var(--gold); color: #fff; }
+.bluff-tool:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Colonne IA */
+.bluff-ai-intro { margin: 0 0 12px; color: #a9c4b8; font-size: 10px; line-height: 1.55; }
+.bluff-meters { display: grid; gap: 8px; }
+.meter { display: grid; grid-template-columns: 78px 1fr 34px; align-items: center; gap: 8px; font-size: 9px; color: #d6e6de; }
+.meter i { position: relative; height: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.meter i::after { content: ""; position: absolute; inset: 0; background: var(--meter-color); box-shadow: 0 0 10px var(--meter-color); transform: scaleX(var(--meter-value)); transform-origin: left; transition: transform 0.6s ease; }
+.meter b { text-align: right; font-weight: 600; }
+.meter.unknown i::after { opacity: 0.25; }
+.bluff-stat { display: flex; justify-content: space-between; margin: 14px 0 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #a9c4b8; font-size: 10px; }
+.bluff-stat b { color: #fff; }
+.bluff-why { margin-bottom: 12px; color: #cfe0d8; font-size: 10px; }
+.bluff-why summary { cursor: pointer; color: var(--gold); }
+.bluff-why ul { margin: 8px 0 0; padding-left: 16px; line-height: 1.55; }
+.bluff-why li { margin-bottom: 5px; }
+
+/* Carte à retourner */
+.bluff-stage { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+.bluff-card { --card-color: #55d6ff; width: 150px; height: 210px; perspective: 900px; }
+.bluff-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.bluff-card.flipped .bluff-card-inner { transform: rotateY(180deg); }
+.bluff-card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.45);
+}
+.bluff-card-back {
+  justify-content: space-between;
+  border: 1px solid var(--card-color);
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--card-color) 30%, transparent), transparent 55%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 4px, transparent 4px 9px),
+    #0b1530;
+}
+.bluff-card-back small { color: var(--card-color); font-size: 7px; letter-spacing: 0.16em; }
+.bluff-card-back strong { font-family: 'Syne', sans-serif; font-size: 20px; line-height: 1.05; }
+.card-suit { align-self: flex-end; color: var(--gold); font-size: 22px; }
+.card-logo { color: rgba(255, 255, 255, 0.45); font-size: 7px; letter-spacing: 0.2em; }
+.bluff-card-front { transform: rotateY(180deg); gap: 6px; overflow-y: auto; background: #f4efe1; color: #0b1530; }
+.bluff-verdict { font-family: 'Syne', sans-serif; font-size: 22px; letter-spacing: 0.05em; }
+.bluff-card.is-true .bluff-verdict { color: #11804a; }
+.bluff-card.is-bluff .bluff-verdict { color: #b3263b; }
+.bluff-card-front p { margin: 0; font-size: 9.5px; line-height: 1.45; font-weight: 600; }
+.bluff-card-front small { font-size: 8.5px; line-height: 1.45; color: #3b4660; }
+
+.bluff-claim { position: relative; margin: 0; padding: 16px 18px; border: 1px solid rgba(231, 196, 106, 0.35); background: rgba(5, 18, 13, 0.55); }
+.bluff-claim::before { content: ""; position: absolute; left: -7px; top: 34px; width: 12px; height: 12px; border-left: 1px solid rgba(231, 196, 106, 0.35); border-bottom: 1px solid rgba(231, 196, 106, 0.35); background: #0a2a20; transform: rotate(45deg); }
+.bluff-claim p { margin: 0; font-size: clamp(13px, 1.15vw, 16px); line-height: 1.55; }
+
+/* Jetons et réponses */
+.bluff-bets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip-bet {
+  width: 46px;
+  height: 46px;
+  border: 3px dashed rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  background: radial-gradient(circle, #1f5d94 0 52%, #163f66 53%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.chip-bet:nth-child(2) { background: radial-gradient(circle, #9b2c3f 0 52%, #6d1d2c 53%); }
+.chip-bet:nth-child(3) { background: radial-gradient(circle, #2a2a2a 0 52%, #111 53%); }
+.chip-bet.chip-all { width: auto; padding: 0 12px; border-radius: 23px; background: linear-gradient(135deg, #b8913a, var(--gold)); color: #1a1406; font-size: 10px; }
+.chip-bet[aria-pressed="true"] { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--gold), 0 10px 18px rgba(0, 0, 0, 0.45); }
+.chip-bet:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.bluff-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.bluff-answer { height: 46px; border: 1px solid; background: transparent; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+.bluff-answer.believe { border-color: rgba(142, 231, 170, 0.7); }
+.bluff-answer.believe:hover:not(:disabled) { background: var(--win); color: #072219; }
+.bluff-answer.call { border-color: rgba(255, 139, 139, 0.7); }
+.bluff-answer.call:hover:not(:disabled) { background: var(--lose); color: #2a0a0f; }
+.bluff-answer:disabled { opacity: 0.35; cursor: not-allowed; }
+.bluff-tool.hint { width: 100%; }
+.bluff-hint-out { margin: 8px 0 0; padding: 9px 11px; border-left: 2px solid var(--gold); background: rgba(231, 196, 106, 0.08); color: #f3e7c4; font-size: 10px; line-height: 1.5; }
+.bluff-result { min-height: 18px; margin: 10px 0 6px; font-size: 12px; line-height: 1.5; }
+.bluff-result[data-tone="win"] { color: var(--win); }
+.bluff-result[data-tone="lose"] { color: var(--lose); }
+.bluff-next, .bluff-go { width: 100%; height: 40px; padding: 0 13px; border: 1px solid var(--gold); background: var(--gold); color: #1a1406; font-size: 11px; font-weight: 700; text-align: left; cursor: pointer; }
+.bluff-next span, .bluff-go span { float: right; }
+.bluff-debrief { margin-top: 10px; padding: 12px; border: 1px dashed rgba(231, 196, 106, 0.55); }
+.bluff-debrief p { margin: 0 0 10px; color: #f3e7c4; font-size: 11px; line-height: 1.55; }
+.bluff-go { background: transparent; color: #fff; }
+.bluff-go:hover { background: var(--gold); color: #1a1406; }
+.bluff-legal { margin: 10px 0 0; color: #7f9c90; font-size: 8px; letter-spacing: 0.06em; }
+
+/* Jackpot 777 */
+body.jackpot::after {
+  content: "777";
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(90px, 20vw, 260px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 40px rgba(231, 196, 106, 0.8);
+  pointer-events: none;
+  animation: jackpot 1.8s ease forwards;
+}
+@keyframes jackpot {
+  0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  20% { opacity: 1; transform: scale(1.1) rotate(2deg); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+@media (max-width: 980px) {
+  .bluff-table { max-height: 72vh; }
+  .bluff-layout { grid-template-columns: 1fr; }
+  .bluff-ai { order: 3; }
+  .bluff-stage { grid-template-columns: 120px 1fr; }
+  .bluff-card { width: 120px; height: 180px; }
+}
+@media (max-width: 760px) {
+  .chronos-pill { height: 30px; padding: 0 9px; font-size: 10px; }
+  .bluff-head { align-items: flex-start; flex-direction: column-reverse; }
+  .bluff-head-tools { align-self: stretch; justify-content: space-between; }
+}
+@media (max-width: 800px) {
+  .museum-header .chronos-pill { margin-left: auto; margin-right: 10px; }
+  .museum-header .menu-toggle { margin-left: 0; }
+  .bluff-cta small { display: none; }
+}

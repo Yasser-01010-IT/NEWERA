@@ -4,6 +4,120 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080F25" />
+    <meta name="description" content="NEW ERA 2046 — Le musée numérique de l'héritage humain." />
+    <title>NEW ERA 2046 — The Human Legacy</title>
+    <script type="module" crossorigin src="/assets/main-a9bab87c.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/three.module-34b3ee15.js">
+    <link rel="modulepreload" crossorigin href="/assets/GLTFLoader-c8b60c5c.js">
+    <link rel="stylesheet" href="/assets/index-198d9753.css">
+  </head>
+  <body class="museum-theme">
+    <div class="experience" aria-hidden="true"><canvas class="experience-canvas"></canvas></div>
+    <div id="loader-wrapper" role="status" aria-label="Chargement du musée"><div class="loader"></div></div>
+
+    <header class="museum-header">
+      <a href="#home" class="museum-brand" id="logo" aria-label="NEW ERA 2046, accueil">
+        <span class="brand-mark"></span><span><strong>NEW ERA</strong><small>2046 · THE HUMAN LEGACY</small></span>
+      </a>
+      <nav class="museum-nav" id="museum-nav" aria-label="Navigation principale">
+        <a class="nav-link active" href="#home">Accueil</a>
+        <a class="nav-link" href="#museum" data-museum-route>Le Musée</a>
+        <a class="nav-link" href="#collections">Collections</a>
+        <a class="nav-link" href="#timeline">Voyage dans le temps</a>
+        <a class="nav-link" href="#future">Future Lab</a>
+        <a class="nav-link" href="#historian">AI Historian</a>
+      </nav>
+      <a class="enter-button" href="#museum" data-museum-route>Entrer dans le musée <span>↗</span></a>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
+    </header>
+
+    <main class="museum-main">
+      <section class="hero" id="home">
+        <div class="hero-grid"></div>
+        <div class="hero-content">
+          <p class="eyebrow"><span></span> Archives de l'humanité · 2006—2046</p>
+          <h1>THE FUTURE<br><em>IS OUR LEGACY</em></h1>
+          <p class="hero-description">Explorez quatre décennies de découvertes, d'innovations et de réussites qui ont transformé l'humanité.</p>
+          <div class="hero-actions">
+            <a class="primary-button" href="#museum" data-museum-route>Explorer le musée <span>→</span></a>
+            <button class="text-button" id="mission-button">Découvrir notre mission <span>↗</span></button>
+          </div>
+        </div>
+        <div class="hero-status"><span>LIVE ARCHIVE</span><strong>2046</strong></div>
+        <a class="scroll-cue" href="#museum"><span></span> Découvrir</a>
+      </section>
+
+      <section class="content-section" id="museum">
+        <div class="section-heading"><p class="eyebrow">01 · À propos</p><h2>Plus qu'un musée,<br><em>une mémoire pour l'humanité.</em></h2></div>
+        <div class="museum-about-grid">
+          <div class="museum-visual"><div class="orbital-ring ring-one"></div><div class="orbital-ring ring-two"></div><div class="visual-core"></div><span class="coordinate coordinate-a">N 48°51'24"</span><span class="coordinate coordinate-b">ARCHIVE 2046</span></div>
+          <div class="museum-copy">
+            <p>NEW ERA 2046 conserve, présente et transmet les plus grandes réussites humaines. Notre mission est de rendre visible le chemin accompli — et l'avenir encore à écrire.</p>
+            <div class="impact-grid"><article><strong>40</strong><span>années d'évolution</span></article><article><strong>12+</strong><span>domaines scientifiques</span></article><article><strong>∞</strong><span>possibilités pour demain</span></article></div>
+            <button class="outline-button" data-modal="mission">Lire notre manifeste <span>→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-section timeline-section" id="timeline">
+        <div class="section-heading"><p class="eyebrow">02 · Time Explorer</p><h2>Un voyage à travers <em>le temps</em></h2></div>
+        <div class="timeline-track" role="tablist" aria-label="Périodes temporelles">
+          <button class="period active" role="tab" aria-selected="true" data-period="foundations"><span class="period-dot"></span><small>2006 — 2026</small><strong>Les fondations du progrès</strong></button>
+          <button class="period" role="tab" aria-selected="false" data-period="acceleration"><span class="period-dot"></span><small>2026 — 2036</small><strong>L'accélération de l'innovation</strong></button>
+          <button class="period" role="tab" aria-selected="false" data-period="horizons"><span class="period-dot"></span><small>2036 — 2046</small><strong>Les horizons du futur</strong></button>
+        </div>
+        <div class="timeline-panel" id="timeline-panel"></div>
+      </section>
+
+      <section class="content-section" id="collections">
+        <div class="section-heading split-heading"><div><p class="eyebrow">03 · Les collections</p><h2>Explorez les univers<br><em>de l’innovation</em></h2></div><p>Quatre salles. Quatre regards sur les forces qui façonnent notre siècle.</p></div>
+        <div class="museum-cards">
+          <article class="museum-card card-ai"><div class="card-number">01</div><div class="card-art"><span class="neural-grid"></span></div><div class="card-copy"><small>SALLE · 01</small><h3>Intelligence<br>artificielle</h3><p>Découvrez comment l'IA transforme la connaissance, la communication et le travail.</p><button data-modal="ai">Explorer cette salle <span>→</span></button></div></article>
+          <article class="museum-card card-health"><div class="card-number">02</div><div class="card-art"><span class="bio-orb"></span></div><div class="card-copy"><small>SALLE · 02</small><h3>Santé &<br>médecine</h3><p>Explorez les avancées médicales qui améliorent durablement la qualité de vie.</p><button data-modal="health">Explorer cette salle <span>→</span></button></div></article>
+          <article class="museum-card card-space"><div class="card-number">03</div><div class="card-art"><span class="planet"></span></div><div class="card-copy"><small>SALLE · 03</small><h3>Exploration<br>spatiale</h3><p>Participez aux grandes avancées de l'exploration de notre système solaire.</p><button data-modal="space">Explorer cette salle <span>→</span></button></div></article>
+          <article class="museum-card card-earth"><div class="card-number">04</div><div class="card-art"><span class="earth"></span></div><div class="card-copy"><small>SALLE · 04</small><h3>Environnement<br>& énergie</h3><p>Découvrez les solutions innovantes imaginées pour préserver notre planète.</p><button data-modal="earth">Explorer cette salle <span>→</span></button></div></article>
+        </div>
+      </section>
+
+      <section class="content-section historian-section" id="historian">
+        <div class="historian-portrait"><div class="holo-core"></div><div class="holo-lines"></div><span>AI · HISTORIAN</span></div>
+        <div class="historian-interface">
+          <p class="eyebrow">04 · Intelligence augmentée</p><h2>Rencontrez votre<br><em>guide intelligent</em></h2>
+          <div class="chat-window" id="chat-window"><div class="chat-message assistant">Bonjour. Je suis l'AI Historian. Quelle découverte souhaitez-vous explorer ?</div></div>
+          <div class="chat-suggestions"><button>Quelle invention a changé notre quotidien ?</button><button>Comment la médecine évoluera-t-elle en 2046 ?</button></div>
+          <form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">Votre question</label><input id="chat-input" maxlength="180" placeholder="Posez une question à l'Historien..." autocomplete="off"><button type="submit" aria-label="Envoyer">→</button></form>
+        </div>
+      </section>
+
+      <section class="content-section future-section" id="future">
+        <div class="section-heading split-heading"><div><p class="eyebrow">05 · Future Lab</p><h2>Imaginez le monde<br><em>de demain</em></h2></div><p>Trois trajectoires prospectives. Toutes les descriptions sont imaginaires.</p></div>
+        <div class="scenario-grid">
+          <button class="scenario" data-modal="ideal"><small>SCÉNARIO 01</small><div class="scenario-orb ideal-orb"></div><h3>Futur idéal</h3><p>Les technologies résolvent les grands défis de l'humanité.</p><span>Explorer ce futur →</span></button>
+          <button class="scenario" data-modal="realistic"><small>SCÉNARIO 02</small><div class="scenario-orb realistic-orb"></div><h3>Futur réaliste</h3><p>Les innovations progressent et transforment progressivement notre quotidien.</p><span>Explorer ce futur →</span></button>
+          <button class="scenario" data-modal="critical"><small>SCÉNARIO 03</small><div class="scenario-orb critical-orb"></div><h3>Futur critique</h3><p>Les avancées soulèvent de nouveaux défis éthiques et sociaux.</p><span>Explorer ce futur →</span></button>
+        </div>
+      </section>
+
+      <footer class="museum-footer">
+        <a href="#home" class="footer-brand"><strong>NEW ERA</strong><span>2046 · THE HUMAN LEGACY</span></a>
+        <p>Un musée numérique imaginé pour conserver la mémoire du progrès et inspirer les générations futures.</p>
+        <nav aria-label="Navigation de pied de page"><a href="#museum" data-museum-route>Le Musée</a><a href="#collections">Collections</a><a href="#future">Future Lab</a><a href="#historian">AI Historian</a></nav>
+        <div class="footer-meta"><span>© 2046 NEW ERA</span><span>Expérience conceptuelle</span><a href="#home">Accessibilité</a></div>
+      </footer>
+    </main>
+
+    <div class="museum-modal" id="museum-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+      <button class="modal-close" id="modal-close" aria-label="Fermer">×</button><div class="modal-content" id="modal-content"></div>
+    </div>
+    
+  </body>
+</html>
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080F25" />
     <meta name="description" content="NEW ERA 2046 — Le musée numérique de l'héritage humain. Quarante ans de réussites, de 2006 à 2046." />
     <title>NEW ERA 2046 — The Human Legacy</title>
 
