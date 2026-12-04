@@ -39,3 +39,36 @@
     "fsevents@2.3.2": true
   }
 }
+{
+  "name": "portfolio",
+  "private": true,
+  "homepage": "https://Myportfolio.github.io/3D-Portfolio",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d build",
+    "host": "vite --host",
+    "data:collection": "node tools/build-collection-data.mjs",
+    "build:loader": "npm --prefix packages/litha-coffee-loader run build"
+  },
+  "devDependencies": {
+    "vite": "^4.0.0"
+  },
+  "dependencies": {
+    "@newera2046/litha-coffee-loader": "file:packages/litha-coffee-loader",
+    "dat.gui": "^0.7.9",
+    "framer-motion": "^14.14.0",
+    "gh-pages": "^6.1.1",
+    "gsap": "^3.11.4",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
+    "three": "^0.149.0"
+  }
+}
