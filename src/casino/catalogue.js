@@ -19,9 +19,9 @@ export const catalogue = [
   {
     id: 'room-ai',
     kind: 'salle',
-    title: 'Intelligence artificielle',
+    title: 'Technologie',
     subtitle: 'Salle 01',
-    blurb: 'Comment l’IA a transformé la connaissance, la communication et le travail.',
+    blurb: 'L’odyssée spatiale d’Adam à travers quarante ans de transformations technologiques.',
     accent: '#55d6ff',
     target: route('musee', 'ai'),
     features: { ia: 1, fondations: 0.6, acceleration: 0.3, history: 0.7, future: 0.3 },

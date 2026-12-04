@@ -49,7 +49,7 @@ export function stopVoiceOver() {
   if (activeAudio && activeObjectUrl) clearAudio(activeAudio, activeObjectUrl);
 }
 
-export async function playVoiceOver(text, callbacks = {}) {
+export async function playVoiceOver(text, callbacks = {}, options = {}) {
   stopVoiceOver();
   const runId = playbackId;
   const controller = new AbortController();
@@ -68,7 +68,10 @@ export async function playVoiceOver(text, callbacks = {}) {
     const response = await fetch('/api/voice', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({
+        text,
+        ...(options.voiceProfile ? { voiceProfile: options.voiceProfile } : {}),
+      }),
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(`Voice API responded with ${response.status}.`);

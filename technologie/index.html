@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080f25" />
+    <meta name="description" content="Aidez Adam à traverser quarante ans de mutations technologiques dans une odyssée spatiale jouable." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NEW ERA 2046" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="ADAM 2006–2046 · L’Odyssée technologique" />
+    <meta property="og:description" content="Un jeu de tir spatial pour explorer les technologies de 2006 à 2046." />
+    <title>ADAM 2006–2046 : L’Odyssée technologique · NEW ERA 2046</title>
+    <link rel="icon" type="image/svg+xml" href="../images/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./game.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#game-title">Aller au jeu</a>
+    <header class="tech-header">
+      <a class="brand" href="../musee/" aria-label="Retour au musée NEW ERA 2046">
+        <span class="brand-orbit" aria-hidden="true"></span>
+        <span><strong>NEW ERA</strong><small>2046 · THE HUMAN LEGACY</small></span>
+      </a>
+      <p class="room-label"><span>01</span> TECHNOLOGIE</p>
+      <div class="header-actions">
+        <button id="sound-toggle" class="quiet-button" type="button" aria-pressed="false">Son désactivé</button>
+        <a class="back-link" href="../musee/">Retour au musée <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main id="game-title" class="game-main">
+      <div class="game-layout">
+        <section class="game-column" aria-label="Jeu ADAM : l’odyssée technologique">
+          <div class="game-hud" id="game-hud" aria-label="État de la partie">
+            <div class="hud-item"><span>SCORE</span><strong id="score-value">0</strong></div>
+            <div class="hud-item"><span>VIES</span><strong id="lives-value" aria-label="5 vies">♥ ♥ ♥ ♥ ♥</strong></div>
+            <div class="hud-item"><span>ÈRE</span><strong id="year-value">2006</strong></div>
+            <div class="hud-item"><span>VAGUE</span><strong id="wave-value">—</strong></div>
+            <div class="hud-item"><span>FRAGMENTS</span><strong id="fragments-value">0</strong></div>
+          </div>
+
+          <div class="arcade-frame">
+            <canvas id="game-canvas" tabindex="0" role="img" aria-label="Champ de jeu spatial. Déplacez le vaisseau avec les flèches ou WASD, ou faites-le glisser avec la souris ou le doigt. Les tirs sont guidés et automatiques.">
+              Le jeu spatial ADAM. Utilisez les commandes de déplacement affichées autour du jeu.
+            </canvas>
+            <div class="boss-meter" id="boss-meter" hidden role="meter" aria-label="Énergie de l’adversaire" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span id="boss-name">ADVERSAIRE</span>
+              <div class="boss-track"><i id="boss-health"></i></div>
+            </div>
+          </div>
+
+          <div class="game-actions">
+            <button id="pause-toggle" class="quiet-button" type="button" aria-pressed="false" aria-label="Mettre le jeu en pause">Pause <kbd>P</kbd></button>
+            <button id="motion-toggle" class="quiet-button" type="button" aria-pressed="false">Mouvement réduit : activé</button>
+            <p>Déplacement : glisser · <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> · Pause : <kbd>P</kbd></p>
+          </div>
+          <p id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true">Écran titre. L’avenir est une fiction.</p>
+        </section>
+
+        <aside class="mission-panel" aria-live="polite">
+          <p class="eyebrow">ODYSSÉE · 5 CHAPITRES</p>
+          <h1 id="mission-title">Quand la technologie change de visage</h1>
+          <p id="mission-copy">Traversez les époques aux côtés d’Adam. Chaque victoire ouvre un chapitre, ses repères et les choix qu’ils soulèvent.</p>
+          <div class="mission-divider"></div>
+          <p class="mission-note"><strong>2006—2026</strong><br>Repères historiques racontés avec leur contexte.</p>
+          <p class="mission-note"><strong>2030—2046</strong><br>Scénarios imaginaires, toujours signalés comme fictifs.</p>
+          <p id="best-score" class="best-score">Meilleur score : 0</p>
+        </aside>
+      </div>
+    </main>
+
+    <div id="screen-overlay" class="screen-overlay">
+      <section id="screen-panel" class="screen-panel" role="dialog" aria-modal="true" aria-labelledby="screen-title" tabindex="-1">
+        <p class="eyebrow">NEW ERA 2046 · SALLE 01</p>
+        <h2 id="screen-title" tabindex="-1">ADAM 2006–2046<br><em>L’Odyssée technologique</em></h2>
+        <p class="fiction-notice">Ceci est une vision fictive de l'avenir, pas une prédiction.</p>
+        <p>Mode découverte : tirs automatiques guidés, cinq vies et chapitres rejouables. Jouez quelques minutes, puis découvrez l’histoire et les technologies de chaque époque.</p>
+        <div class="title-actions">
+          <button class="primary-button" type="button" data-action="start">Lancer l’odyssée <span aria-hidden="true">→</span></button>
+          <button class="secondary-button" type="button" data-action="chronology">Chronologie</button>
+          <a class="secondary-button" href="../musee/">Menu du musée</a>
+        </div>
+        <p class="screen-hint">Tirs automatiques guidés · Glisser ou utiliser les flèches / WASD · <kbd>P</kbd> pour mettre en pause.</p>
+      </section>
+    </div>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

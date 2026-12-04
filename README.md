@@ -34,6 +34,8 @@ npm run build:loader      # reconstruit le paquet npm du loader café
 |---|---|
 | `/` | la page d'accueil : hero 3D, frise 2006—2046, les 4 collections, Future Lab, **la roue des mémoires**, **Entropie 2046** |
 | `/musee/` | la **galerie 3D** : 4 portes, billetterie, visite guidée commentée par un guide holographique qui marche d'une œuvre à l'autre |
+| `/sante/` | la **même galerie 3D**, ouverte directement dans la visite guidée **NEVER FORGET** d’Emma |
+| `/technologie/` | **ADAM 2006—2046 · L’Odyssée technologique** : jeu de tir spatial en mode découverte, repères technologiques à chaque vague et cinq chapitres narratifs |
 | `/collection/` | **Salle 05 · Du quotidien à l'exploit** : la fiche-cartel à géométrie variable |
 | `/404.html` | page d'erreur thématisée, trois cartes à retourner |
 
@@ -136,6 +138,9 @@ sans identifiants : si l’API n’est pas configurée ou indisponible, la voix
 française du navigateur prend le relais. Les hébergements statiques sans
 fonction serveur, comme GitHub Pages, utilisent ce relais. Surveillez aussi
 les limites de consommation du compte ElevenLabs.
+La salle « Exploration spatiale » et le parcours `/orbital/` utilisent le profil
+de voix dédié `sANWqF1bCMzR6eyZbCGw` ; les autres salles conservent la voix
+configurée dans `ELEVENLABS_VOICE_ID`.
 
 ## Licence
 

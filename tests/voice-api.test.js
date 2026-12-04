@@ -82,3 +82,58 @@ test('sends French voice settings to ElevenLabs and returns the audio bytes', as
   assert.equal(response.headers['content-type'], 'audio/mpeg');
   assert.deepEqual([...response.body], [...audio]);
 });
+
+test('uses the dedicated voice ID for the space voice profile', async () => {
+  const response = createResponse();
+  await handleVoiceRequest({
+    method: 'POST',
+    body: { text: 'Bienvenue dans la salle spatiale.', voiceProfile: 'space' },
+    headers: { 'x-forwarded-for': 'voice-test-space-profile' },
+  }, response, {
+    env: { ELEVENLABS_API_KEY: 'test-secret', ELEVENLABS_VOICE_ID: 'default-voice' },
+    fetchImpl: async url => {
+      assert.equal(
+        url,
+        'https://api.elevenlabs.io/v1/text-to-speech/sANWqF1bCMzR6eyZbCGw?output_format=mp3_44100_128',
+      );
+      return new Response(new Uint8Array([1]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+    },
+  });
+
+  assert.equal(response.statusCode, 200);
+});
+
+test('uses the dedicated voice ID for the technology voice profile', async () => {
+  const response = createResponse();
+  await handleVoiceRequest({
+    method: 'POST',
+    body: { text: 'Bienvenue dans la salle Technologie.', voiceProfile: 'technology' },
+    headers: { 'x-forwarded-for': 'voice-test-technology-profile' },
+  }, response, {
+    env: { ELEVENLABS_API_KEY: 'test-secret', ELEVENLABS_VOICE_ID: 'default-voice' },
+    fetchImpl: async url => {
+      assert.equal(
+        url,
+        'https://api.elevenlabs.io/v1/text-to-speech/0SpgpJ4D3MpHCiWdyTg3?output_format=mp3_44100_128',
+      );
+      return new Response(new Uint8Array([1]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+    },
+  });
+
+  assert.equal(response.statusCode, 200);
+});
+
+test('rejects unsupported voice profiles before calling ElevenLabs', async () => {
+  const response = createResponse();
+  await handleVoiceRequest({
+    method: 'POST',
+    body: { text: 'Bonjour.', voiceProfile: 'unknown' },
+    headers: { 'x-forwarded-for': 'voice-test-invalid-profile' },
+  }, response, {
+    env: { ELEVENLABS_API_KEY: 'test-secret', ELEVENLABS_VOICE_ID: 'default-voice' },
+    fetchImpl: () => assert.fail('Provider must not be called'),
+  });
+
+  assert.equal(response.statusCode, 400);
+  assert.deepEqual(JSON.parse(response.body), { error: 'voice_profile_not_supported' });
+});

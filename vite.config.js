@@ -52,6 +52,7 @@ export default ({ mode }) => {
   return {
     base,
     esbuild: { jsx: 'automatic' },
+    optimizeDeps: { exclude: ['three-legacy'] },
     plugins: [legacyThreeImports(), rewriteMetaAssets(base), localVoiceApi(env)],
     build: {
       outDir: 'build',
@@ -61,6 +62,8 @@ export default ({ mode }) => {
           museum: resolve(process.cwd(), 'musee/index.html'),
           collection: resolve(process.cwd(), 'collection/index.html'),
           orbital: resolve(process.cwd(), 'orbital/index.html'),
+          sante: resolve(process.cwd(), 'sante/index.html'),
+          technologie: resolve(process.cwd(), 'technologie/index.html'),
           notFound: resolve(process.cwd(), '404.html')
         },
         output: {

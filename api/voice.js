@@ -2,6 +2,8 @@ const MAX_TEXT_LENGTH = 3000;
 const MAX_BODY_BYTES = 16_384;
 const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 24;
+const SPACE_VOICE_ID = 'sANWqF1bCMzR6eyZbCGw';
+const TECHNOLOGY_VOICE_ID = '0SpgpJ4D3MpHCiWdyTg3';
 const requestsByAddress = new Map();
 
 function sendJson(res, status, value) {
@@ -115,8 +117,18 @@ export async function handleVoiceRequest(req, res, { env = process.env, fetchImp
     return;
   }
 
+  const voiceProfile = body?.voiceProfile;
+  if (voiceProfile !== undefined && !['space', 'technology'].includes(voiceProfile)) {
+    sendJson(res, 400, { error: 'voice_profile_not_supported' });
+    return;
+  }
+
   const apiKey = env.ELEVENLABS_API_KEY;
-  const voiceId = env.ELEVENLABS_VOICE_ID;
+  const voiceId = voiceProfile === 'space'
+    ? SPACE_VOICE_ID
+    : voiceProfile === 'technology'
+      ? TECHNOLOGY_VOICE_ID
+      : env.ELEVENLABS_VOICE_ID;
   if (!apiKey || !voiceId) {
     sendJson(res, 503, { error: 'voice_service_not_configured' });
     return;

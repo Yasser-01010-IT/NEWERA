@@ -205,7 +205,7 @@ document.querySelectorAll('.period').forEach(button => {
 
 const modalContent = {
   mission: ['NOTRE MANIFESTE', 'Préserver la mémoire du progrès', 'NEW ERA 2046 rassemble les réussites humaines avec une lecture exigeante : conserver les faits, expliquer leur contexte et ouvrir le débat sur les choix futurs.'],
-  ai: ['SALLE 01', 'Intelligence artificielle', 'Cette salle explore les systèmes capables d’aider à apprendre, créer, diagnostiquer et transformer le travail. Une présentation conceptuelle et non vérifiée pour chaque exposition.'],
+  ai: ['SALLE 01', 'Technologie', 'Embarquez avec Adam dans un jeu de tir spatial qui traverse les transformations technologiques de 2006 à 2046. Les étapes après 2026 sont des scénarios fictifs, pas des prédictions.'],
   health: ['SALLE 02', 'Santé & médecine', 'Médecine personnalisée, diagnostic assisté et recherche collaborative : une immersion dans les inventions qui pourraient prolonger une vie saine.'],
   space: ['SALLE 03', 'Exploration spatiale', 'Des missions robotiques aux habitats lunaires prospectifs, découvrez les étapes imaginées et historiques de notre présence hors de la Terre.'],
   earth: ['SALLE 04', 'Environnement & énergie', 'Énergies renouvelables, agriculture régénérative et économie circulaire : les pistes technologiques conçues pour préserver le vivant.'],

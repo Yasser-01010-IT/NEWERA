@@ -1,4 +1,3 @@
-import './musee.css';
 import * as THREE from 'three-legacy';
 import gsap from 'gsap';
 import { OrbitControls } from 'three-legacy/addons/controls/OrbitControls.js';
@@ -13,12 +12,14 @@ import neverForget2040Image from './musee/assets/never-forget-2040.jpg';
 import neverForget2046Image from './musee/assets/never-forget-2046.jpg';
 
 const ORBITAL_URL = `${import.meta.env.BASE_URL}orbital/`;
+const SANTE_URL = `${import.meta.env.BASE_URL}sante/`;
+const TECHNOLOGIE_URL = `${import.meta.env.BASE_URL}technologie/`;
 
 /* The gallery feeds the museum-wide recommender behind « la roue des
    mémoires » (défi Casino): opening a room, reading an exhibit and finishing a
    tour all move the visitor profile and award memory chips. The wheel on the
    landing page reads the same localStorage state. */
-const ROOM_TO_CATALOGUE = { ai: 'room-ai', health: 'room-health', space: 'room-space', earth: 'room-earth' };
+const ROOM_TO_CATALOGUE = { ai: 'room-ai', health: 'room-health', space: 'room-space' };
 function observeRoom(roomId, reward) {
   const entry = catalogueById[ROOM_TO_CATALOGUE[roomId]];
   if (entry) observe(entry, reward);
@@ -143,14 +144,14 @@ const exhibitData = [
   {
     id: 'ai',
     number: '01',
-    title: 'Intelligence artificielle',
-    short: 'IA & CONNAISSANCE',
+    title: 'Technologie',
+    short: 'L’ODYSSÉE D’ADAM',
     period: 'SALLE 01 · 2006—2046',
-    description: 'Des premiers assistants numériques aux systèmes capables de collaborer avec chercheurs et créateurs, cette salle raconte une nouvelle manière de produire et de transmettre la connaissance.',
-    greeting: 'Ici, nous allons découvrir comment l’intelligence artificielle transforme notre quotidien.',
-    status: 'Repères historiques et projections clairement distingués.',
+    description: 'Un jeu de tir spatial accompagne Adam à travers les transformations technologiques de 2006 à 2046.',
+    greeting: 'Embarquez avec Adam pour une odyssée technologique, de deux mille six à deux mille quarante-six.',
+    status: 'Jeu narratif · les scénarios après 2026 sont fictifs.',
     color: 0x55d6ff,
-    x: -7.2,
+    x: -4.8,
   },
   {
     id: 'health',
@@ -162,7 +163,7 @@ const exhibitData = [
     greeting: 'Dans ce récit fictif, nous suivons Emma, sa famille et les évolutions possibles de l’accompagnement. Les étapes après 2026 sont des projections, jamais des promesses médicales.',
     status: 'Récit fictif; les étapes après 2026 sont prospectives.',
     color: 0x80e6d3,
-    x: -2.4,
+    x: 0,
   },
   {
     id: 'space',
@@ -174,19 +175,7 @@ const exhibitData = [
     greeting: 'Bienvenue dans la salle de l’exploration spatiale. Entrez : l’Orbital Museum et NOVA, notre guide, vous attendent.',
     status: 'Les repères historiques et les projections sont distingués.',
     color: 0x9e91ff,
-    x: 2.4,
-  },
-  {
-    id: 'earth',
-    number: '04',
-    title: 'Environnement & énergie',
-    short: 'UN MONDE À PRÉSERVER',
-    period: 'SALLE 04 · 2006—2046',
-    description: 'Énergies renouvelables, observation du climat et solutions circulaires : une collection consacrée aux idées et aux choix qui façonnent notre avenir commun.',
-    greeting: 'Bienvenue dans la salle de notre planète. Découvrons les idées qui peuvent aider à préserver le vivant.',
-    status: 'Les scénarios de demain sont imaginaires.',
-    color: 0x8ee7aa,
-    x: 7.2,
+    x: 4.8,
   },
 ];
 
@@ -210,7 +199,7 @@ for (const center of doorCenters) {
 const finalSegmentWidth = 12 - wallSegmentStart;
 box(room, [finalSegmentWidth, 9.4, 0.35], [wallSegmentStart + finalSegmentWidth / 2, 4.45, doorWallZ], materials.wall);
 
-for (const boundaryX of [-4.8, 0, 4.8]) {
+for (const boundaryX of [-2.4, 2.4]) {
   box(room, [0.18, 8.2, 7.5], [boundaryX, 4.1, -12.15], materials.wall);
   box(room, [0.24, 0.05, 7.5], [boundaryX, 8.15, -12.15], materials.cyan);
 }
@@ -889,6 +878,7 @@ function createTourRoom(config) {
     cameraFollow: false,
     guideStopId: null,
     visited: new Set(),
+    guideIntroduced: false,
     guideModelState: 'idle',
     activeExhibit: null,
     index: -1,
@@ -2162,7 +2152,11 @@ function speakGuide(message, afterSpeech = null) {
       stopGuideSpeaking(exhibit.id);
       finish();
     },
-  });
+  }, exhibit.id === 'space'
+    ? { voiceProfile: 'space' }
+    : exhibit.id === 'ai'
+      ? { voiceProfile: 'technology' }
+      : undefined);
 }
 
 function speakWelcome() {
@@ -2276,19 +2270,27 @@ function updateTicketUI() {
   const confirmation = document.getElementById('ticket-confirmation');
   const exhibitPaid = isActiveExhibitPaid();
   const isOrbitalDoor = activeExhibit?.id === 'space';
-  payButton.disabled = (exhibitPaid && !isOrbitalDoor) || paymentTimeout !== null;
+  const isSanteDoor = activeExhibit?.id === 'health';
+  const hasStandaloneExperience = isOrbitalDoor || isSanteDoor;
+  const paidButtonLabel = isOrbitalDoor
+    ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
+    : isSanteDoor
+      ? 'Entrer dans NEVER FORGET <span aria-hidden="true">→</span>'
+      : 'Billet validé <strong>100 €</strong> <span>SIMULATION</span>';
+  const paidStatus = isOrbitalDoor
+    ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans l’Orbital Museum.'
+    : isSanteDoor
+      ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans NEVER FORGET.'
+      : 'Billet visiteur validé. Aucun débit bancaire réel n’a été effectué.';
+  payButton.disabled = (exhibitPaid && !hasStandaloneExperience) || paymentTimeout !== null;
   payButton.innerHTML = exhibitPaid
-    ? isOrbitalDoor
-      ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
-      : 'Billet validé <strong>100 €</strong> <span>SIMULATION</span>'
+    ? paidButtonLabel
     : paymentTimeout !== null
       ? 'Validation en cours… <strong>100 €</strong> <span>SIMULATION</span>'
       : 'Payer <strong>100 €</strong> <span>SIMULATION</span>';
   confirmation.hidden = !exhibitPaid;
   paymentStatus.textContent = exhibitPaid
-    ? isOrbitalDoor
-      ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans l’Orbital Museum.'
-      : 'Billet visiteur validé. Aucun débit bancaire réel n’a été effectué.'
+    ? paidStatus
     : paymentTimeout !== null
       ? 'Terminal de démonstration en cours de validation…'
       : 'Touchez l’écran de caisse 3D ou le bouton pour simuler le paiement.';
@@ -2306,21 +2308,33 @@ function updateTicketUI() {
   });
 }
 
-function enterOrbitalMuseum() {
-  if (activeExhibit?.id !== 'space' || !paidExhibits.has('space')) return;
+function enterStandaloneExperience(roomId, destination) {
+  if (activeExhibit?.id !== roomId || !paidExhibits.has(roomId)) return;
   stopVoiceRecognition();
-  stopGuideSpeaking('space');
+  stopGuideSpeaking(roomId);
   const fade = document.getElementById('room-fade');
   fade?.classList.add('on');
   if (galleryEntryTimeout !== null) window.clearTimeout(galleryEntryTimeout);
   galleryEntryTimeout = window.setTimeout(() => {
     galleryEntryTimeout = null;
-    if (activeExhibit?.id === 'space' && paidExhibits.has('space')) {
-      window.location.href = ORBITAL_URL;
+    if (activeExhibit?.id === roomId && paidExhibits.has(roomId)) {
+      window.location.href = destination;
     } else {
       fade?.classList.remove('on');
     }
   }, 650);
+}
+
+function enterOrbitalMuseum() {
+  enterStandaloneExperience('space', ORBITAL_URL);
+}
+
+function enterSanteStory() {
+  enterStandaloneExperience('health', SANTE_URL);
+}
+
+function enterTechnologyGame() {
+  enterStandaloneExperience('ai', TECHNOLOGIE_URL);
 }
 
 window.addEventListener('pageshow', () => {
@@ -2331,6 +2345,8 @@ function startPayment() {
   if (!activeExhibit || paymentTimeout !== null) return;
   if (isActiveExhibitPaid()) {
     if (activeExhibit.id === 'space') enterOrbitalMuseum();
+    else if (activeExhibit.id === 'health') enterSanteStory();
+    else if (activeExhibit.id === 'ai') enterTechnologyGame();
     return;
   }
   const purchasedExhibit = activeExhibit;
@@ -2352,6 +2368,22 @@ function startPayment() {
       speakGuide(
         'Paiement de démonstration validé. Votre billet pour le musée est prêt. Entrons dans l’Orbital Museum.',
         enterOrbitalMuseum,
+      );
+      return;
+    }
+    if (purchasedExhibit.id === 'health') {
+      checkoutDialogue.textContent = 'Guide : Billet validé. La visite NEVER FORGET s’ouvre…';
+      speakGuide(
+        'Paiement de démonstration validé. Votre billet est prêt. Entrons dans NEVER FORGET, le récit d’Emma.',
+        enterSanteStory,
+      );
+      return;
+    }
+    if (purchasedExhibit.id === 'ai') {
+      checkoutDialogue.textContent = 'Guide : Billet validé. L’odyssée technologique s’ouvre…';
+      speakGuide(
+        'Paiement de démonstration validé. Votre billet est prêt. Entrons dans l’odyssée technologique d’Adam.',
+        enterTechnologyGame,
       );
       return;
     }
@@ -2423,10 +2455,17 @@ function speakTourExhibit(ctx) {
   const exhibit = ctx.activeExhibit;
   const guide = ctx.guide;
   const status = document.getElementById('tour-guide-status');
+  const healthGuideIntroduced = ctx.roomId === 'health' && ctx.guideIntroduced;
   const lead = exhibit.status === 'future'
-    ? `Je m'appelle ${ctx.guideName}. Ce repère est une projection fictive, racontée comme un futur possible.`
-    : `Bonjour, je m'appelle ${ctx.guideName}. Emma et son histoire sont fictives.`;
-  const message = `${lead} ${exhibit.description}`;
+    ? healthGuideIntroduced
+      ? 'Ce repère est une projection fictive, racontée comme un futur possible.'
+      : ctx.roomId === 'health'
+        ? `Bonjour, je m'appelle ${ctx.guideName}. Ce repère est une projection fictive, racontée comme un futur possible.`
+        : `Je m'appelle ${ctx.guideName}. Ce repère est une projection fictive, racontée comme un futur possible.`
+    : healthGuideIntroduced
+      ? ''
+      : `Bonjour, je m'appelle ${ctx.guideName}. Emma et son histoire sont fictives.`;
+  const message = [lead, exhibit.description].filter(Boolean).join(' ');
 
   if (ctx.guideModelState === 'loading') {
     status.textContent = 'Chargement du personnage humain…';
@@ -2442,6 +2481,7 @@ function speakTourExhibit(ctx) {
   let usingBrowserVoice = false;
   const startTourGuideMotion = () => {
     if (runId !== ctx.speechRunId) return;
+    if (ctx.roomId === 'health') ctx.guideIntroduced = true;
     status.textContent = usingBrowserVoice
       ? `Voix du navigateur · ${ctx.guideName} vous explique cette œuvre…`
       : `${ctx.guideName} vous explique cette œuvre…`;
@@ -2644,6 +2684,11 @@ function enterRoomTour(roomId) {
 function exitRoomTour() {
   const ctx = activeTour;
   if (!ctx) return;
+  if (document.body.dataset.santeRoute === 'true') {
+    stopTourGuideSpeaking(ctx);
+    window.location.href = `${import.meta.env.BASE_URL}musee/`;
+    return;
+  }
   activeTour = null;
   ctx.transitioning = false;
   stopTourGuideSpeaking(ctx);
@@ -2688,7 +2733,7 @@ function openExhibit(id) {
   const exhibit = exhibitData.find(item => item.id === id);
   if (!exhibit) return;
   if (activeTour) return;
-  const hasPaidTour = tourRooms.has(id) && paidExhibits.has(id);
+  const hasPaidTour = id !== 'ai' && tourRooms.has(id) && paidExhibits.has(id);
   if (activeExhibit?.id === id) {
     if (hasPaidTour) {
       enterRoomTour(id);
@@ -2832,9 +2877,12 @@ requestAnimationFrame(() => {
   galleryCoffee.finish();
 });
 
-/* Deep link from the wheel, the 404 cards and the collection page:
-   /musee/?salle=health opens that room's door directly. */
-const requestedRoom = new URLSearchParams(location.search).get('salle');
+/* Deep links from the wheel, 404 cards and standalone room entries. */
+const isSanteRoute = document.body.dataset.santeRoute === 'true';
+if (isSanteRoute) paidExhibits.add('health');
+const requestedRoom = isSanteRoute
+  ? 'health'
+  : new URLSearchParams(location.search).get('salle');
 if (requestedRoom && exhibitData.some(item => item.id === requestedRoom)) {
   document.getElementById('gallery-welcome').classList.add('leaving');
   window.setTimeout(() => openExhibit(requestedRoom), 700);
