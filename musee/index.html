@@ -11,6 +11,7 @@
     <link rel="alternate icon" href="/images/favicon.png" />
     <link rel="apple-touch-icon" href="/images/favicon.png" />
     <link rel="stylesheet" href="../musee.css" />
+    <link rel="stylesheet" href="../src/casino/free-ticket-wheel.css" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NEW ERA 2046" />
@@ -53,6 +54,23 @@
         <button class="gallery-start" id="gallery-start">Découvrir les portes <span>→</span></button>
         <small class="gallery-hint">CLIQUEZ SUR UNE PORTE OU CHOISISSEZ UNE SALLE DANS LE MENU</small>
       </section>
+
+      <aside class="free-ticket-roulette" id="free-ticket-roulette" aria-labelledby="free-ticket-heading">
+        <p class="free-ticket-kicker">UN BONUS POUR VOTRE VISITE</p>
+        <h2 id="free-ticket-heading" tabindex="-1">Roulette du musée</h2>
+        <div class="free-ticket-wheel-stage">
+          <span class="free-ticket-pointer" aria-hidden="true"></span>
+          <svg class="free-ticket-wheel" id="free-ticket-wheel" viewBox="0 0 100 100" role="img" aria-labelledby="free-ticket-wheel-title">
+            <title id="free-ticket-wheel-title">Roulette : quatre cases billet gratuit et une case pour rejouer</title>
+            <g class="free-ticket-rotor"></g>
+            <circle class="free-ticket-hub" cx="50" cy="50" r="7"></circle>
+          </svg>
+        </div>
+        <p class="free-ticket-odds" id="free-ticket-odds">4 cases gagnantes sur 5 · 80 % de chances par tour.</p>
+        <p class="free-ticket-no-stake">Aucune mise ni jeton requis.</p>
+        <button class="free-ticket-spin" id="free-ticket-spin" type="button">Faire tourner la roulette</button>
+        <p class="free-ticket-status" id="free-ticket-status" role="status" aria-live="polite" aria-atomic="true">Tentez votre chance : un billet gratuit vous attend peut-être.</p>
+      </aside>
 
       <aside class="exhibit-panel" id="exhibit-panel" aria-live="polite" aria-hidden="true">
         <button class="panel-close" id="panel-close" aria-label="Fermer le panneau">×</button>
@@ -121,6 +139,14 @@
       <div class="gallery-controls" id="gallery-controls"><span>DRAG</span> ROTATION <i></i><span>SCROLL</span> APPROCHE</div>
       <a class="gallery-home" href="../">← Accueil</a>
     </main>
+    <dialog class="free-ticket-dialog" id="free-ticket-dialog" aria-labelledby="free-ticket-dialog-title" aria-describedby="free-ticket-dialog-copy">
+      <div class="free-ticket-dialog-content">
+        <span class="free-ticket-stamp" aria-hidden="true">✓</span>
+        <h2 id="free-ticket-dialog-title" tabindex="-1">Félicitations !</h2>
+        <p id="free-ticket-dialog-copy">Vous avez gagné un billet gratuit pour le musée. Il sera proposé à la billetterie de votre prochaine salle et reste disponible pendant cette session.</p>
+        <form method="dialog"><button type="submit">Continuer ma visite</button></form>
+      </div>
+    </dialog>
     <div class="room-fade" id="room-fade" aria-hidden="true"></div>
     <script type="module" src="../musee.js"></script>
   </body>

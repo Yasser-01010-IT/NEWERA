@@ -23,6 +23,10 @@
    resserre**. C'est le cœur de la démonstration — il faut interagir avec le
    musée pour la voir bouger.
 
+Dans la galerie 3D, une seconde roulette est proposée à droite dans le hall :
+quatre cases sur cinq attribuent un billet gratuit (80 % par tour), sans mise
+ni jeton. Après un tour perdant, le visiteur peut réessayer.
+
 > Pour repartir d'un profil neutre : *« Réinitialiser mon profil »*, dans le
 > même dépliant.
 
@@ -54,6 +58,11 @@ aux deux — elle propose, elle explique pourquoi, et elle évite ce qui a déj�
 jetons, pas de métaphore d'achat. Et surtout : **aucun contenu n'est verrouillé
 derrière les jetons.** Un visiteur sans jeton accède à exactement le même musée
 — c'est une décision d'accessibilité, pas un oubli.
+
+La roulette bonus du hall est distincte de la roue des Mémoires : elle ne
+consomme ni jetons, ni recommandation, ni pari. Elle accorde au plus un billet
+gratuit par session d'onglet et ne modifie pas les probabilités ou les cotes du
+moteur du défi.
 
 ---
 
@@ -120,6 +129,9 @@ Pour que le jury n'en manque aucune :
    informé.
 6. **Le croupier** : le moteur s'appelle « Le Croupier des Mémoires » dans le
    code et dans la documentation.
+7. **La roulette bonus du hall 3D** : 4 cases gagnantes sur 5 (80 % par tour),
+   sans mise ; le billet gratuit est présenté à la prochaine billetterie. Elle
+   est indépendante de la roue des Mémoires et de son économie de jetons.
 
 ---
 

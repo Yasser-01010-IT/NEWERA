@@ -4,6 +4,7 @@ import { OrbitControls } from 'three-legacy/addons/controls/OrbitControls.js';
 import { LithaCoffeeLoader } from '@newera2046/litha-coffee-loader';
 import { observe } from './src/casino/engine.js';
 import { byId as catalogueById } from './src/casino/catalogue.js';
+import { mountFreeTicketWheel } from './src/casino/free-ticket-wheel.js';
 import { playVoiceOver, stopVoiceOver } from './src/voiceover.js';
 import neverForget2006Image from './musee/assets/never-forget-2006.jpg';
 import neverForget2026Image from './musee/assets/never-forget-2026.jpg';
@@ -14,6 +15,28 @@ import neverForget2046Image from './musee/assets/never-forget-2046.jpg';
 const ORBITAL_URL = `${import.meta.env.BASE_URL}orbital/`;
 const SANTE_URL = `${import.meta.env.BASE_URL}sante/`;
 const TECHNOLOGIE_URL = `${import.meta.env.BASE_URL}technologie/`;
+const FREE_TICKET_SESSION_KEY = 'newera.musee.free-ticket.v1';
+
+function readFreeTicketState() {
+  try {
+    const state = sessionStorage.getItem(FREE_TICKET_SESSION_KEY);
+    return {
+      available: state === 'available',
+      won: state === 'available' || state === 'used',
+    };
+  } catch (error) {
+    console.warn('Le billet gratuit ne peut pas être restauré depuis cette session.', error);
+    return { available: false, won: false };
+  }
+}
+
+function saveFreeTicket(available) {
+  try {
+    sessionStorage.setItem(FREE_TICKET_SESSION_KEY, available ? 'available' : 'used');
+  } catch (error) {
+    console.warn('Le billet gratuit ne peut pas être enregistré dans cette session.', error);
+  }
+}
 
 /* The gallery feeds the museum-wide recommender behind « la roue des
    mémoires » (défi Casino): opening a room, reading an exhibit and finishing a
@@ -2065,11 +2088,23 @@ let hovering = false;
 let voiceRecognition = null;
 let voiceListening = false;
 const paidExhibits = new Set();
+const storedFreeTicket = readFreeTicketState();
+let freeTicketAvailable = storedFreeTicket.available;
+let freeTicketWon = storedFreeTicket.won;
+const freeTicketExhibits = new Set();
+let freeTicketWheel = null;
 let paymentTimeout = null;
 let speechRunId = 0;
 
 function isActiveExhibitPaid() {
   return Boolean(activeExhibit && paidExhibits.has(activeExhibit.id));
+}
+
+function grantFreeTicket() {
+  freeTicketAvailable = true;
+  freeTicketWon = true;
+  saveFreeTicket(true);
+  updateTicketUI();
 }
 
 function moveTo(position, target, duration = 1.5) {
@@ -2204,17 +2239,34 @@ function answerVisitor(phrase) {
   visitorTranscript.hidden = false;
 
   if (isActiveExhibitPaid()) {
-    dialogue.textContent = 'Guide : Votre billet est déjà validé. Vous pouvez profiter de votre visite.';
-    speakGuide('Votre billet est déjà validé. Je vous souhaite une excellente visite du musée.');
+    const freeTicketUsed = freeTicketExhibits.has(activeExhibit.id);
+    dialogue.textContent = freeTicketUsed
+      ? 'Guide : Votre billet gratuit est déjà validé. Profitez de votre visite !'
+      : 'Guide : Votre billet est déjà validé. Vous pouvez profiter de votre visite.';
+    speakGuide(freeTicketUsed
+      ? 'Votre billet gratuit est déjà validé. Je vous souhaite une excellente visite du musée.'
+      : 'Votre billet est déjà validé. Je vous souhaite une excellente visite du musée.');
   } else if (/\b(oui|payer|paie|carte|acheter|prendre|billet|entree|visiter)\b/.test(normalized)) {
-    dialogue.textContent = 'Guide : Très bien. L’entrée coûte 100 euros. Touchez le terminal ou le bouton pour simuler votre paiement.';
-    speakGuide('Très bien. Le billet d’entrée coûte cent euros. Approchez votre carte du terminal, ou touchez le bouton pour lancer le paiement de démonstration.');
+    dialogue.textContent = freeTicketAvailable
+      ? 'Guide : Vous avez un billet gratuit. Touchez le bouton pour le valider, aucun paiement ne sera demandé.'
+      : 'Guide : Très bien. L’entrée coûte 100 euros. Touchez le terminal ou le bouton pour simuler votre paiement.';
+    speakGuide(freeTicketAvailable
+      ? 'Vous avez gagné un billet gratuit. Touchez le bouton pour le valider, aucun paiement ne sera demandé.'
+      : 'Très bien. Le billet d’entrée coûte cent euros. Approchez votre carte du terminal, ou touchez le bouton pour lancer le paiement de démonstration.');
   } else if (/\b(prix|combien|cout|coute|tarif)\b/.test(normalized)) {
-    dialogue.textContent = 'Guide : Le billet visiteur est à 100 euros. Le paiement présenté ici est une démonstration.';
-    speakGuide('Le billet visiteur coûte cent euros. Cette caisse est une démonstration et ne débite aucune carte.');
+    dialogue.textContent = freeTicketAvailable
+      ? 'Guide : Votre billet gratuit couvre cette entrée. Aucun paiement ne sera demandé.'
+      : 'Guide : Le billet visiteur est à 100 euros. Le paiement présenté ici est une démonstration.';
+    speakGuide(freeTicketAvailable
+      ? 'Votre billet gratuit couvre cette entrée. Aucun paiement ne sera demandé.'
+      : 'Le billet visiteur coûte cent euros. Cette caisse est une démonstration et ne débite aucune carte.');
   } else {
-    dialogue.textContent = 'Guide : Je peux vous aider avec le billet à 100 euros. Dites « payer » pour continuer, ou touchez le bouton de paiement simulé.';
-    speakGuide('Je peux vous aider avec le billet d’entrée à cent euros. Dites payer pour continuer, ou touchez le bouton de paiement simulé.');
+    dialogue.textContent = freeTicketAvailable
+      ? 'Guide : Vous pouvez utiliser votre billet gratuit ici. Touchez le bouton pour le valider.'
+      : 'Guide : Je peux vous aider avec le billet à 100 euros. Dites « payer » pour continuer, ou touchez le bouton de paiement simulé.';
+    speakGuide(freeTicketAvailable
+      ? 'Vous pouvez utiliser votre billet gratuit ici. Touchez le bouton pour le valider.'
+      : 'Je peux vous aider avec le billet d’entrée à cent euros. Dites payer pour continuer, ou touchez le bouton de paiement simulé.');
   }
 }
 
@@ -2257,9 +2309,13 @@ function startVoiceConversation() {
   };
 
   document.getElementById('visitor-transcript').hidden = true;
-  document.getElementById('checkout-dialogue').textContent = 'Le guide vous explique le billet…';
+  document.getElementById('checkout-dialogue').textContent = freeTicketAvailable
+    ? 'Le guide vous explique votre billet gratuit…'
+    : 'Le guide vous explique le billet…';
   speakGuide(
-    'Bonjour ! Le billet d’entrée du musée coûte cent euros. Souhaitez-vous acheter votre billet ? Vous pouvez répondre oui, demander le prix, ou poser une question.',
+    freeTicketAvailable
+      ? 'Bonjour ! Vous avez gagné un billet gratuit pour le musée. Souhaitez-vous l’utiliser dans cette salle ? Vous pouvez répondre oui ou poser une question.'
+      : 'Bonjour ! Le billet d’entrée du musée coûte cent euros. Souhaitez-vous acheter votre billet ? Vous pouvez répondre oui, demander le prix, ou poser une question.',
     listenToVisitor,
   );
 }
@@ -2269,31 +2325,56 @@ function updateTicketUI() {
   const paymentStatus = document.getElementById('payment-status');
   const confirmation = document.getElementById('ticket-confirmation');
   const exhibitPaid = isActiveExhibitPaid();
+  const freeTicketUsed = Boolean(activeExhibit && freeTicketExhibits.has(activeExhibit.id));
+  const ticketIsFree = freeTicketUsed || (freeTicketAvailable && !exhibitPaid);
   const isOrbitalDoor = activeExhibit?.id === 'space';
   const isSanteDoor = activeExhibit?.id === 'health';
   const hasStandaloneExperience = isOrbitalDoor || isSanteDoor;
-  const paidButtonLabel = isOrbitalDoor
-    ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
-    : isSanteDoor
-      ? 'Entrer dans NEVER FORGET <span aria-hidden="true">→</span>'
-      : 'Billet validé <strong>100 €</strong> <span>SIMULATION</span>';
-  const paidStatus = isOrbitalDoor
-    ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans l’Orbital Museum.'
-    : isSanteDoor
-      ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans NEVER FORGET.'
-      : 'Billet visiteur validé. Aucun débit bancaire réel n’a été effectué.';
+  const paidButtonLabel = freeTicketUsed
+    ? isOrbitalDoor
+      ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
+      : isSanteDoor
+        ? 'Entrer dans NEVER FORGET <span aria-hidden="true">→</span>'
+        : 'Billet gratuit validé <span aria-hidden="true">✓</span>'
+    : isOrbitalDoor
+      ? 'Entrer dans l’Orbital Museum <span aria-hidden="true">→</span>'
+      : isSanteDoor
+        ? 'Entrer dans NEVER FORGET <span aria-hidden="true">→</span>'
+        : 'Billet validé <strong>100 €</strong> <span>SIMULATION</span>';
+  const paidStatus = freeTicketUsed
+    ? 'Billet gratuit validé. Aucun paiement n’a été effectué.'
+    : isOrbitalDoor
+      ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans l’Orbital Museum.'
+      : isSanteDoor
+        ? 'Billet validé. Aucun débit réel ; vous pouvez entrer dans NEVER FORGET.'
+        : 'Billet visiteur validé. Aucun débit bancaire réel n’a été effectué.';
   payButton.disabled = (exhibitPaid && !hasStandaloneExperience) || paymentTimeout !== null;
   payButton.innerHTML = exhibitPaid
     ? paidButtonLabel
     : paymentTimeout !== null
-      ? 'Validation en cours… <strong>100 €</strong> <span>SIMULATION</span>'
-      : 'Payer <strong>100 €</strong> <span>SIMULATION</span>';
+      ? freeTicketAvailable
+        ? 'Validation du billet gratuit…'
+        : 'Validation en cours… <strong>100 €</strong> <span>SIMULATION</span>'
+      : freeTicketAvailable
+        ? 'Utiliser mon billet gratuit <span>OFFERT</span>'
+        : 'Payer <strong>100 €</strong> <span>SIMULATION</span>';
   confirmation.hidden = !exhibitPaid;
   paymentStatus.textContent = exhibitPaid
     ? paidStatus
     : paymentTimeout !== null
-      ? 'Terminal de démonstration en cours de validation…'
-      : 'Touchez l’écran de caisse 3D ou le bouton pour simuler le paiement.';
+      ? freeTicketAvailable
+        ? 'Validation de votre billet gratuit, aucun paiement ne sera demandé…'
+        : 'Terminal de démonstration en cours de validation…'
+      : freeTicketAvailable
+        ? 'Votre billet gratuit est prêt. Utilisez-le ici sans aucun paiement.'
+        : 'Touchez l’écran de caisse 3D ou le bouton pour simuler le paiement.';
+  document.querySelector('.ticket-price').textContent = ticketIsFree ? 'GRATUIT' : '100 €';
+  document.querySelector('.checkout-demo').textContent = ticketIsFree
+    ? 'BILLET GRATUIT · AUCUN PAIEMENT'
+    : 'PAIEMENT DE DÉMONSTRATION · AUCUN DÉBIT RÉEL';
+  confirmation.querySelector('small').textContent = freeTicketUsed
+    ? 'Entrée NEW ERA 2046 · billet gratuit'
+    : 'Entrée NEW ERA 2046 · 100 €';
   cashierGroups.forEach((cashier, id) => {
     const paid = paidExhibits.has(id);
     cashier.ticket.visible = paid;
@@ -2350,12 +2431,23 @@ function startPayment() {
     return;
   }
   const purchasedExhibit = activeExhibit;
+  const usingFreeTicket = freeTicketAvailable;
   const checkoutDialogue = document.getElementById('checkout-dialogue');
-  document.getElementById('payment-status').textContent = 'Terminal de démonstration en cours de validation…';
-  checkoutDialogue.textContent = 'Caisse : paiement de démonstration accepté. Préparation de votre billet…';
+  document.getElementById('payment-status').textContent = usingFreeTicket
+    ? 'Validation de votre billet gratuit…'
+    : 'Terminal de démonstration en cours de validation…';
+  checkoutDialogue.textContent = usingFreeTicket
+    ? 'Caisse : billet gratuit présenté. Validation en cours…'
+    : 'Caisse : paiement de démonstration accepté. Préparation de votre billet…';
   paymentTimeout = window.setTimeout(() => {
     paymentTimeout = null;
     paidExhibits.add(purchasedExhibit.id);
+    if (usingFreeTicket) {
+      freeTicketAvailable = false;
+      freeTicketExhibits.add(purchasedExhibit.id);
+      saveFreeTicket(false);
+      freeTicketWheel?.markUsed();
+    }
     const cashier = cashierGroups.get(purchasedExhibit.id);
     if (cashier) {
       cashier.ticket.visible = true;
@@ -2364,35 +2456,51 @@ function startPayment() {
     updateTicketUI();
     const tour = tourRooms.get(purchasedExhibit.id);
     if (purchasedExhibit.id === 'space') {
-      checkoutDialogue.textContent = 'Guide : Billet validé. Le passage vers l’Orbital Museum s’ouvre…';
+      checkoutDialogue.textContent = usingFreeTicket
+        ? 'Guide : Votre billet gratuit est validé. Le passage vers l’Orbital Museum s’ouvre…'
+        : 'Guide : Billet validé. Le passage vers l’Orbital Museum s’ouvre…';
       speakGuide(
-        'Paiement de démonstration validé. Votre billet pour le musée est prêt. Entrons dans l’Orbital Museum.',
+        usingFreeTicket
+          ? 'Votre billet gratuit est validé. Entrons dans l’Orbital Museum.'
+          : 'Paiement de démonstration validé. Votre billet pour le musée est prêt. Entrons dans l’Orbital Museum.',
         enterOrbitalMuseum,
       );
       return;
     }
     if (purchasedExhibit.id === 'health') {
-      checkoutDialogue.textContent = 'Guide : Billet validé. La visite NEVER FORGET s’ouvre…';
+      checkoutDialogue.textContent = usingFreeTicket
+        ? 'Guide : Votre billet gratuit est validé. La visite NEVER FORGET s’ouvre…'
+        : 'Guide : Billet validé. La visite NEVER FORGET s’ouvre…';
       speakGuide(
-        'Paiement de démonstration validé. Votre billet est prêt. Entrons dans NEVER FORGET, le récit d’Emma.',
+        usingFreeTicket
+          ? 'Votre billet gratuit est validé. Entrons dans NEVER FORGET, le récit d’Emma.'
+          : 'Paiement de démonstration validé. Votre billet est prêt. Entrons dans NEVER FORGET, le récit d’Emma.',
         enterSanteStory,
       );
       return;
     }
     if (purchasedExhibit.id === 'ai') {
-      checkoutDialogue.textContent = 'Guide : Billet validé. L’odyssée technologique s’ouvre…';
+      checkoutDialogue.textContent = usingFreeTicket
+        ? 'Guide : Votre billet gratuit est validé. L’odyssée technologique s’ouvre…'
+        : 'Guide : Billet validé. L’odyssée technologique s’ouvre…';
       speakGuide(
-        'Paiement de démonstration validé. Votre billet est prêt. Entrons dans l’odyssée technologique d’Adam.',
+        usingFreeTicket
+          ? 'Votre billet gratuit est validé. Entrons dans l’odyssée technologique d’Adam.'
+          : 'Paiement de démonstration validé. Votre billet est prêt. Entrons dans l’odyssée technologique d’Adam.',
         enterTechnologyGame,
       );
       return;
     }
     checkoutDialogue.textContent = tour
       ? tour.entryDialogue
-      : 'Guide : Votre billet est prêt. Bienvenue dans cette salle du musée !';
+      : usingFreeTicket
+        ? 'Guide : Votre billet gratuit est validé. Bienvenue dans cette salle du musée !'
+        : 'Guide : Votre billet est prêt. Bienvenue dans cette salle du musée !';
     speakGuide(tour
       ? tour.entrySpeech
-      : `Paiement de démonstration validé. Votre billet pour la salle ${purchasedExhibit.number} est prêt. Bienvenue au musée NEW ERA 2046 !`);
+      : usingFreeTicket
+        ? `Votre billet gratuit pour la salle ${purchasedExhibit.number} est validé. Bienvenue au musée NEW ERA 2046 !`
+        : `Paiement de démonstration validé. Votre billet pour la salle ${purchasedExhibit.number} est prêt. Bienvenue au musée NEW ERA 2046 !`);
     if (tour) {
       galleryEntryTimeout = window.setTimeout(() => {
         galleryEntryTimeout = null;
@@ -2733,6 +2841,7 @@ function openExhibit(id) {
   const exhibit = exhibitData.find(item => item.id === id);
   if (!exhibit) return;
   if (activeTour) return;
+  document.getElementById('free-ticket-roulette').classList.add('hidden');
   const hasPaidTour = id !== 'ai' && tourRooms.has(id) && paidExhibits.has(id);
   if (activeExhibit?.id === id) {
     if (hasPaidTour) {
@@ -2773,7 +2882,9 @@ function openExhibit(id) {
   document.getElementById('exhibit-status').textContent = 'Ouverture de la salle…';
   document.getElementById('checkout-dialogue').textContent = paidExhibits.has(id)
     ? 'Guide : Votre billet est déjà validé. Profitez de votre visite !'
-    : 'Le guide peut vous présenter le billet et répondre à votre voix.';
+    : freeTicketAvailable
+      ? 'Vous avez gagné un billet gratuit : utilisez-le ici, sans paiement.'
+      : 'Le guide peut vous présenter le billet et répondre à votre voix.';
   document.getElementById('visitor-transcript').hidden = true;
   updateTicketUI();
   const panel = document.getElementById('exhibit-panel');
@@ -2790,6 +2901,7 @@ function returnToGallery() {
   stopVoiceOver();
   document.getElementById('room-fade')?.classList.remove('on');
   activeExhibit = null;
+  document.getElementById('free-ticket-roulette').classList.remove('hidden');
   document.getElementById('exhibit-panel').classList.remove('open');
   document.getElementById('exhibit-panel').setAttribute('aria-hidden', 'true');
   document.querySelectorAll('.room-link').forEach(button => button.classList.remove('active'));
@@ -2885,6 +2997,7 @@ const requestedRoom = isSanteRoute
   : new URLSearchParams(location.search).get('salle');
 if (requestedRoom && exhibitData.some(item => item.id === requestedRoom)) {
   document.getElementById('gallery-welcome').classList.add('leaving');
+  document.getElementById('free-ticket-roulette').classList.add('hidden');
   window.setTimeout(() => openExhibit(requestedRoom), 700);
 }
 
@@ -2915,6 +3028,13 @@ document.getElementById('tour-previous').addEventListener('click', () => {
 });
 document.getElementById('tour-next').addEventListener('click', () => {
   if (activeTour) presentTourExhibit(activeTour, activeTour.index + 1);
+});
+
+freeTicketWheel = mountFreeTicketWheel(document.getElementById('free-ticket-roulette'), {
+  dialog: document.getElementById('free-ticket-dialog'),
+  onWin: grantFreeTicket,
+  alreadyWon: freeTicketWon,
+  alreadyUsed: freeTicketWon && !freeTicketAvailable,
 });
 
 function setPointer(event) {

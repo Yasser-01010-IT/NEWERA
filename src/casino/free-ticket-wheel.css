@@ -1,0 +1,248 @@
+.free-ticket-roulette {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: 5.5%;
+  width: min(300px, 25vw);
+  padding: 20px;
+  border: 1px solid rgba(85, 214, 255, .35);
+  background: linear-gradient(145deg, rgba(22, 32, 66, .94), rgba(8, 15, 37, .94));
+  box-shadow: 0 18px 54px rgba(0, 0, 0, .28);
+  color: #fff;
+  pointer-events: auto;
+  text-align: center;
+  transform: translateY(-42%);
+  transition: opacity .3s, visibility .3s, transform .3s;
+}
+
+.free-ticket-roulette.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(20px, -42%);
+  visibility: hidden;
+}
+
+.free-ticket-kicker {
+  margin: 0 0 8px;
+  color: #55d6ff;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+}
+
+.free-ticket-roulette h2 {
+  margin: 0;
+  font-family: Syne, sans-serif;
+  font-size: clamp(16px, 1.6vw, 21px);
+  line-height: 1.2;
+}
+
+.free-ticket-wheel-stage {
+  position: relative;
+  width: min(190px, 100%);
+  margin: 14px auto 10px;
+}
+
+.free-ticket-wheel {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .42));
+  transform-origin: 50% 50%;
+}
+
+.free-ticket-pointer {
+  position: absolute;
+  z-index: 1;
+  top: -5px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-top: 15px solid #fff;
+  border-right: 8px solid transparent;
+  border-left: 8px solid transparent;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8));
+  transform: translateX(-50%);
+}
+
+.free-ticket-segment {
+  stroke: #080f25;
+  stroke-width: 1.2;
+}
+
+.free-ticket-label {
+  fill: #081025;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 3.1px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.free-ticket-label-light {
+  fill: #fff;
+}
+
+.free-ticket-hub {
+  fill: #080f25;
+  stroke: rgba(255, 255, 255, .6);
+  stroke-width: 1;
+}
+
+.free-ticket-odds {
+  margin: 8px 0 5px;
+  color: #e8efff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.free-ticket-no-stake {
+  margin: 0 0 12px;
+  color: #aab7ca;
+  font-size: 10px;
+}
+
+.free-ticket-spin {
+  min-height: 40px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #55d6ff;
+  background: rgba(85, 214, 255, .12);
+  color: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.free-ticket-spin:hover:not(:disabled) {
+  background: rgba(85, 214, 255, .24);
+}
+
+.free-ticket-spin:disabled {
+  cursor: default;
+  opacity: .7;
+}
+
+.free-ticket-status {
+  min-height: 2.8em;
+  margin: 9px 0 0;
+  color: #aab7ca;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.free-ticket-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid rgba(85, 214, 255, .55);
+  background: #0b1430;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, .55);
+  color: #fff;
+}
+
+.free-ticket-dialog::backdrop {
+  background: rgba(4, 8, 23, .78);
+  backdrop-filter: blur(8px);
+}
+
+.free-ticket-dialog-content {
+  padding: clamp(24px, 5vw, 38px);
+  text-align: center;
+}
+
+.free-ticket-stamp {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  margin: 0 auto 15px;
+  border: 1px solid #8ee7aa;
+  border-radius: 50%;
+  color: #8ee7aa;
+  font-size: 28px;
+}
+
+.free-ticket-dialog h2 {
+  margin: 0 0 10px;
+  color: #8ee7aa;
+  font-family: Syne, sans-serif;
+  font-size: clamp(25px, 5vw, 34px);
+}
+
+.free-ticket-dialog p {
+  margin: 0;
+  color: #d7dfef;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.free-ticket-dialog button {
+  min-height: 44px;
+  margin-top: 22px;
+  padding: 10px 18px;
+  border: 1px solid #55d6ff;
+  background: #55d6ff;
+  color: #071326;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.free-ticket-roulette :focus-visible,
+.free-ticket-dialog :focus-visible {
+  outline: 2px solid #55d6ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .free-ticket-roulette {
+    top: auto;
+    right: 14px;
+    bottom: 76px;
+    width: min(188px, 44vw);
+    padding: 12px;
+    transform: none;
+  }
+
+  .free-ticket-roulette.hidden {
+    transform: translateX(14px);
+  }
+
+  .free-ticket-wheel-stage {
+    width: min(116px, 100%);
+    margin: 8px auto 5px;
+  }
+
+  .free-ticket-kicker { font-size: 9px; }
+  .free-ticket-roulette h2 { font-size: 14px; }
+  .free-ticket-odds { font-size: 10px; }
+  .free-ticket-no-stake { margin-bottom: 8px; font-size: 10px; }
+  .free-ticket-spin { min-height: 40px; font-size: 10px; }
+  .free-ticket-status { font-size: 10px; }
+}
+
+@media (max-height: 520px) and (min-width: 761px) {
+  .free-ticket-roulette {
+    top: 92px;
+    right: 4%;
+    width: 230px;
+    padding: 12px;
+    transform: none;
+  }
+
+  .free-ticket-roulette.hidden { transform: translateX(14px); }
+  .free-ticket-wheel-stage { width: 105px; margin: 6px auto; }
+  .free-ticket-no-stake { margin-bottom: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .free-ticket-roulette,
+  .free-ticket-wheel { transition: none !important; }
+}

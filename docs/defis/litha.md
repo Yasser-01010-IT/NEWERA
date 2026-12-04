@@ -71,6 +71,12 @@ Le musée consomme le paquet **comme n'importe quelle dépendance**, par son nom
 import { LithaCoffeeLoader } from '@newera2046/litha-coffee-loader';
 ```
 
+Le dépôt consomme actuellement le paquet via `file:packages/litha-coffee-loader`.
+Ses fichiers `dist/` sont générés et ignorés par Git ; la commande racine
+`npm run build` lance donc d’abord `npm run build:loader`, puis Vite. Conserver
+cette étape garantit que les points d’entrée du paquet existent aussi sur un
+déploiement Vercel depuis un clone propre.
+
 La machine du hall est la mise en scène la plus littérale du brief : le
 composant montre un café en train de couler pendant qu'un café coule. Elle est
 accessible au clavier par le bouton « Pause café » de l'en-tête, parce que la
